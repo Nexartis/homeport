@@ -45,7 +45,13 @@ const session = (id: string, email = id + '@ex.com', roles: string[] = []): Loca
 	}) as Locals;
 const apikey = (ownerId: string, keyId = 'key-' + ownerId): Locals =>
 	({
-		user: { isAuthenticated: true, id: ownerId, email: ownerId + '@ex.com', roles: [] },
+		user: {
+			isAuthenticated: true,
+			id: ownerId,
+			email: ownerId + '@ex.com',
+			roles: [],
+			platformAdmin: false
+		},
 		accessToken: null,
 		apiKey: { id: keyId, tier: 'pro', scopes: null }
 	}) as Locals;

@@ -42,8 +42,8 @@ importers:
         specifier: ^1.0.1
         version: 1.0.1
       '@nexartis/sentinel-sdk':
-        specifier: ^1.7.0
-        version: 1.7.0(@sveltejs/kit@2.70.2(@sveltejs/vite-plugin-svelte@6.2.4(svelte@5.56.6(@typescript-eslint/types@8.62.1))(vite@7.3.5(@types/node@22.19.11)(jiti@1.21.7)(yaml@1.10.3)))(svelte@5.56.6(@typescript-eslint/types@8.62.1))(typescript@5.9.3)(vite@7.3.5(@types/node@22.19.11)(jiti@1.21.7)(yaml@1.10.3)))
+        specifier: ^1.10.1
+        version: 1.10.1(@sveltejs/kit@2.70.2(@sveltejs/vite-plugin-svelte@6.2.4(svelte@5.56.6(@typescript-eslint/types@8.62.1))(vite@7.3.5(@types/node@22.19.11)(jiti@1.21.7)(yaml@1.10.3)))(svelte@5.56.6(@typescript-eslint/types@8.62.1))(typescript@5.9.3)(vite@7.3.5(@types/node@22.19.11)(jiti@1.21.7)(yaml@1.10.3)))
       '@noble/curves':
         specifier: ^1.9.7
         version: 1.9.7
@@ -744,8 +744,8 @@ packages:
     resolution: {integrity: sha512-CK08JAaier22PUzE767oaVYvSDVrhcxZ4TW9F2N9sGntyA4lTjEQGFlKaYmxJ81Buq7VXBc699LayxrRhvH/7g==}
     engines: {node: '>=20.0.0'}
 
-  '@nexartis/sentinel-sdk@1.7.0':
-    resolution: {integrity: sha512-fJ+HXiTok3zcNfpXwI2n5PeMdwzzfJ5GlfUf9witQhgg3fx+n3Sjkpgmw0ly4z0usOuP7IEMY2IuFH4ZtNYvyw==}
+  '@nexartis/sentinel-sdk@1.10.1':
+    resolution: {integrity: sha512-F7VOZzPPhizP7j5fuGIRDRkU2ZguDLFkvDgNjYfDWtEJW5/XokC81OvmjU1Ro53iZ9GpOEpEpBauH+GKOEtvKA==}
     engines: {node: '>=20.0.0', pnpm: '>=10.0.0'}
     peerDependencies:
       '@sveltejs/kit': 2.70.2
@@ -3363,7 +3363,7 @@ snapshots:
     dependencies:
       zod: 4.4.3
 
-  '@nexartis/sentinel-sdk@1.7.0(@sveltejs/kit@2.70.2(@sveltejs/vite-plugin-svelte@6.2.4(svelte@5.56.6(@typescript-eslint/types@8.62.1))(vite@7.3.5(@types/node@22.19.11)(jiti@1.21.7)(yaml@1.10.3)))(svelte@5.56.6(@typescript-eslint/types@8.62.1))(typescript@5.9.3)(vite@7.3.5(@types/node@22.19.11)(jiti@1.21.7)(yaml@1.10.3)))':
+  '@nexartis/sentinel-sdk@1.10.1(@sveltejs/kit@2.70.2(@sveltejs/vite-plugin-svelte@6.2.4(svelte@5.56.6(@typescript-eslint/types@8.62.1))(vite@7.3.5(@types/node@22.19.11)(jiti@1.21.7)(yaml@1.10.3)))(svelte@5.56.6(@typescript-eslint/types@8.62.1))(typescript@5.9.3)(vite@7.3.5(@types/node@22.19.11)(jiti@1.21.7)(yaml@1.10.3)))':
     optionalDependencies:
       '@sveltejs/kit': 2.70.2(@sveltejs/vite-plugin-svelte@6.2.4(svelte@5.56.6(@typescript-eslint/types@8.62.1))(vite@7.3.5(@types/node@22.19.11)(jiti@1.21.7)(yaml@1.10.3)))(svelte@5.56.6(@typescript-eslint/types@8.62.1))(typescript@5.9.3)(vite@7.3.5(@types/node@22.19.11)(jiti@1.21.7)(yaml@1.10.3))
 

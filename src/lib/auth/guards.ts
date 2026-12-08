@@ -27,6 +27,11 @@ export function requireAuth(
 	}
 }
 
+function hasRole(user: UserLocals, role: string): boolean {
+	if (user.roles.includes(role)) return true;
+	return role === 'admin' && user.platformAdmin === true;
+}
+
 /**
  * Require specific role
  *
@@ -45,7 +50,7 @@ export function requireRole(
 	requireAuth(user, loginRedirect);
 
 	// Then check authorization - redirect to unauthorized if missing role
-	if (!user.roles.includes(role)) {
+	if (!hasRole(user, role)) {
 		throw redirect(303, unauthorizedRedirect);
 	}
 }
@@ -68,7 +73,7 @@ export function requireAnyRole(
 	requireAuth(user, loginRedirect);
 
 	// Then check authorization - redirect to unauthorized if missing roles
-	if (!roles.some((role) => user.roles.includes(role))) {
+	if (!roles.some((role) => hasRole(user, role))) {
 		throw redirect(303, unauthorizedRedirect);
 	}
 }
@@ -94,7 +99,7 @@ export function requireAuthApi(
  */
 export function requireRoleApi(user: UserLocals | null | undefined, role: string): void {
 	requireAuthApi(user);
-	if (!user.roles.includes(role)) {
+	if (!hasRole(user, role)) {
 		throw error(403, 'Forbidden');
 	}
 }
@@ -107,7 +112,7 @@ export function requireRoleApi(user: UserLocals | null | undefined, role: string
  */
 export function requireAnyRoleApi(user: UserLocals | null | undefined, roles: string[]): void {
 	requireAuthApi(user);
-	if (!roles.some((role) => user.roles.includes(role))) {
+	if (!roles.some((role) => hasRole(user, role))) {
 		throw error(403, 'Forbidden');
 	}
 }
