@@ -216,7 +216,8 @@ export const handle: Handle = async ({ event, resolve }) => {
 						isAuthenticated: true,
 						id: result.ownerId,
 						email: result.ownerEmail || '',
-						roles: [] // API key users have no admin roles
+						roles: [], // API key users have no admin roles
+						platformAdmin: false
 					};
 					// Defensively parse scopes — malformed DB data should not break auth
 					let parsedScopes: string[] | null = null;
@@ -253,7 +254,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 
 	// =========================================================================
 	// 6. COOKIE-BASED SENTINEL JWT AUTH (skip if already authenticated via Bearer)
-	// Uses @nexartis/sentinel-sdk for local JWT decode + automatic token refresh.
+	// Uses @nexartis/sentinel-sdk JWKS cryptographic verification + automatic token refresh.
 	// =========================================================================
 	if (!event.locals.apiKey) {
 		try {

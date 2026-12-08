@@ -32,7 +32,7 @@ const mkLocals = (overrides: Partial<Locals> = {}): App.Locals =>
 const sessionActor = (roles: string[], id = 'u1', email = 'u1@example.com'): AuthActor =>
 	({
 		kind: 'session',
-		user: { isAuthenticated: true, id, email, roles },
+		user: { isAuthenticated: true, id, email, roles, platformAdmin: false },
 		roles
 	}) as AuthActor;
 

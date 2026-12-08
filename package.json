@@ -81,7 +81,7 @@
 		"@fontsource-variable/jetbrains-mono": "5.2.8",
 		"@nexartis/homeport-sdk": "^1.1.0",
 		"@nexartis/owner-preferences": "^1.0.1",
-		"@nexartis/sentinel-sdk": "^1.7.0",
+		"@nexartis/sentinel-sdk": "^1.10.1",
 		"@noble/curves": "^1.9.7",
 		"@noble/hashes": "^1.8.0",
 		"@xyflow/svelte": "^1.5.1",

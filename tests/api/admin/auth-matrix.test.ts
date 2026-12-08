@@ -73,7 +73,13 @@ function sessionLocals(email: string, roles: string[], id = 'u-' + email): Local
 }
 function apikeyLocals(ownerId = 'owner-A', keyId = 'key-A'): Locals {
 	return {
-		user: { isAuthenticated: true, id: ownerId, email: ownerId + '@ex.com', roles: [] },
+		user: {
+			isAuthenticated: true,
+			id: ownerId,
+			email: ownerId + '@ex.com',
+			roles: [],
+			platformAdmin: false
+		},
 		accessToken: null,
 		apiKey: { id: keyId, tier: 'pro', scopes: null }
 	} as Locals;
