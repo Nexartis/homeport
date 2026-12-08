@@ -57,6 +57,7 @@ declare global {
 
 				// Auth (Sentinel)
 				SENTINEL_API_URL: string;
+				SENTINEL_JWKS_URL?: string;
 				SENTINEL_POST_AUTH_REDIRECT?: string;
 				VITE_BASE_URL: string;
 

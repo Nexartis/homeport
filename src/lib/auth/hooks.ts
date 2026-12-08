@@ -28,10 +28,57 @@ import {
 	type AuthHandlerOptions
 } from '@nexartis/sentinel-sdk/sveltekit';
 
-import { decodeTokenLocally, isTokenExpired } from '@nexartis/sentinel-sdk/core';
+import { createJwksVerifier, isTokenExpired, type DecodedToken } from '@nexartis/sentinel-sdk/core';
 import type { UserLocals } from '@nexartis/sentinel-sdk/core';
 
 import { createSentinelFromPlatform } from './client';
+
+function resolveJwksUrl(platform: { env?: Record<string, unknown> } | undefined): string | null {
+	const explicit = platform?.env?.SENTINEL_JWKS_URL;
+	if (typeof explicit === 'string' && explicit.trim().length > 0) {
+		return explicit.trim();
+	}
+	const rawApiUrl = platform?.env?.SENTINEL_API_URL;
+	if (typeof rawApiUrl !== 'string' || rawApiUrl.trim().length === 0) {
+		return null;
+	}
+	let trimmed = rawApiUrl.trim().replace(/\/+$/, '');
+	if (trimmed.endsWith('/api')) {
+		trimmed = trimmed.slice(0, -'/api'.length).replace(/\/+$/, '');
+	}
+	return trimmed ? `${trimmed}/.well-known/jwks.json` : null;
+}
+
+async function verifySessionToken(
+	accessToken: string,
+	platform: { env?: Record<string, unknown> } | undefined,
+	fetchFn: typeof globalThis.fetch
+): Promise<DecodedToken | null> {
+	const jwksUrl = resolveJwksUrl(platform);
+	if (!jwksUrl) {
+		return null;
+	}
+	const verifier = createJwksVerifier({ jwksUrl, fetchFn });
+	const outcome = await verifier.verify(accessToken);
+	return outcome.status === 'valid' ? outcome.payload : null;
+}
+
+function userLocalsFromDecoded(decoded: DecodedToken): UserLocals {
+	const roles = Array.isArray(decoded.roles)
+		? decoded.roles.filter((r): r is string => typeof r === 'string' && r.trim().length > 0)
+		: [];
+	const platformAdmin = decoded.platform_admin === true;
+	if (platformAdmin && !roles.includes('admin')) {
+		roles.push('admin');
+	}
+	return {
+		isAuthenticated: true,
+		id: decoded.sub,
+		email: decoded.email,
+		roles,
+		platformAdmin
+	};
+}
 
 // Re-export from SDK for convenience (used by both patterns)
 export {
@@ -86,14 +133,9 @@ async function tryRefreshToken(
 				});
 			}
 
-			const decoded = decodeTokenLocally(refreshResult.access_token);
+			const decoded = await verifySessionToken(refreshResult.access_token, platform, fetchFn);
 			if (decoded) {
-				return {
-					isAuthenticated: true,
-					id: decoded.sub,
-					email: decoded.email,
-					roles: decoded.roles || []
-				};
+				return userLocalsFromDecoded(decoded);
 			}
 		}
 		// Refresh returned non-success — keep tokens, don't clear.
@@ -108,8 +150,9 @@ async function tryRefreshToken(
  * Validate JWT from cookies and populate locals.user.
  * Composable building block for multi-step hooks.server.ts pipelines.
  *
- * Uses local JWT decode (no per-request API call) for performance.
- * Falls back to token refresh when expired.
+ * Verifies the access token signature against the Sentinel JWKS (Ed25519/EdDSA,
+ * fail-closed when JWKS is unconfigured or unreachable).
+ * Falls back to token refresh when expired or rejected.
  * Returns the user locals if valid, null otherwise.
  *
  * @example
@@ -124,20 +167,15 @@ export async function validateSessionFromCookies(
 ): Promise<UserLocals | null> {
 	const session = getSessionCookies(cookies);
 
-	// Path 1: Valid access token — decode locally (no API call)
+	// Path 1: Verify access token cryptographically against JWKS (fail-closed)
 	if (session.accessToken && !isTokenExpired(session.accessToken)) {
-		const decoded = decodeTokenLocally(session.accessToken);
+		const decoded = await verifySessionToken(session.accessToken, platform, fetchFn);
 		if (decoded) {
-			return {
-				isAuthenticated: true,
-				id: decoded.sub,
-				email: decoded.email,
-				roles: decoded.roles || []
-			};
+			return userLocalsFromDecoded(decoded);
 		}
 	}
 
-	// Path 2: Access token expired or missing, but refresh token exists.
+	// Path 2: Access token expired, invalid, or missing, but refresh token exists.
 	if (session.refreshToken) {
 		return tryRefreshToken(cookies, session.refreshToken, platform, fetchFn);
 	}
