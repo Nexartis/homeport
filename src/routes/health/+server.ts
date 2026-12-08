@@ -28,6 +28,8 @@ import type { RequestHandler } from './$types';
 import { createDbClient } from '$lib/db/client';
 import { agentAddrs } from '$lib/db/schema';
 import { createLogger } from '$lib/utils/logger';
+import { KV_SECRET_PREFIX } from '$lib/utils/resolve-secret';
+import { SECRET_KEYS } from '$lib/utils/node-secrets';
 import { sql } from 'drizzle-orm';
 
 const log = createLogger(undefined, 'health');
@@ -48,32 +50,95 @@ const REQUIRED_SECRET_BINDINGS = [
 // public key in NANDA_ED25519_PUBLIC_KEY_v2 + /.well-known/keys/ed25519-v2).
 const OPTIONAL_SECRET_BINDINGS = ['RESEND_API_KEY'] as const;
 
-type SecretStatus = 'ok' | 'missing' | 'probe_failed' | 'present';
+type SecretBindingName =
+	| (typeof REQUIRED_SECRET_BINDINGS)[number]
+	| (typeof OPTIONAL_SECRET_BINDINGS)[number];
 
-/** Classify a secret binding's shape without calling `.get()`. */
-function classifySecretBinding(binding: unknown): 'present' | 'missing' {
-	if (binding == null) return 'missing';
-	if (typeof binding === 'string' && binding.length > 0) return 'present';
-	if (typeof binding === 'object' && binding !== null && 'get' in binding) return 'present';
-	return 'missing';
+// Maps each declared secret binding to its Path-2 KV fallback key under
+// `__node_secrets:` (see src/lib/utils/node-secrets.ts & src/lib/email/resend.ts).
+const SECRET_KV_KEYS: Record<SecretBindingName, string> = {
+	KYM_NANDA_HMAC_SECRET: SECRET_KEYS.HMAC_SECRET,
+	KYM_NANDA_RADIUS_SECRET: SECRET_KEYS.RADIUS_SECRET,
+	KYM_NANDA_ED25519_PRIVATE_KEY_v1: SECRET_KEYS.ED25519_PRIVATE_KEY_V1,
+	CRON_AUTH_TOKEN: SECRET_KEYS.CRON_AUTH_TOKEN,
+	NANDA_FEDERATION_ADMIN_KEY: SECRET_KEYS.FEDERATION_ADMIN_KEY,
+	RESEND_API_KEY: 'resend_api_key'
+};
+
+const OPTIONAL_SECRET_SET: ReadonlySet<string> = new Set(OPTIONAL_SECRET_BINDINGS);
+
+type SecretStatus = 'ok' | 'missing' | 'probe_failed' | 'present' | 'optional';
+
+const SECRET_PROBE_TIMEOUT_MS = 2000;
+
+async function hasKvSecret(kv: KVNamespace | undefined, kvKey: string): Promise<boolean> {
+	if (!kv) return false;
+	const value = await kv.get(`${KV_SECRET_PREFIX}${kvKey}`);
+	return typeof value === 'string' && value.length > 0;
 }
 
-/** Deep-probe a Secrets Store binding via `.get()` with a 2s timeout. */
-async function probeSecretBinding(binding: unknown): Promise<SecretStatus> {
-	if (binding == null) return 'missing';
-	if (typeof binding === 'string') return binding.length > 0 ? 'ok' : 'missing';
+/**
+ * Classify a secret's presence across both provisioning paths without calling
+ * Secrets Store `.get()`:
+ *   1. Env / Secrets Store binding present -> 'present'
+ *   2. Path-2 KV fallback (`__node_secrets:<key>`) present -> 'present'
+ *   3. Otherwise -> 'optional' (for OPTIONAL_SECRET_BINDINGS) or 'missing'
+ */
+async function classifySecretBinding(
+	binding: unknown,
+	kv: KVNamespace | undefined,
+	kvKey: string,
+	isOptional: boolean
+): Promise<'present' | 'missing' | 'optional'> {
+	if (typeof binding === 'string' && binding.length > 0) return 'present';
+	if (typeof binding === 'object' && binding !== null && 'get' in binding) return 'present';
+	try {
+		if (await hasKvSecret(kv, kvKey)) return 'present';
+	} catch {
+		// Fall through to missing/optional in presence mode
+	}
+	return isOptional ? 'optional' : 'missing';
+}
+
+/**
+ * Deep-probe a secret across Secrets Store (via `.get()` with a 2s timeout) and
+ * the Path-2 KV fallback (`__node_secrets:<key>`), matching `resolveSecret()`.
+ */
+async function probeSecretBinding(
+	binding: unknown,
+	kv: KVNamespace | undefined,
+	kvKey: string,
+	isOptional: boolean
+): Promise<SecretStatus> {
+	if (typeof binding === 'string' && binding.length > 0) return 'ok';
+
+	let bindingFailed = false;
 	if (typeof binding === 'object' && binding !== null && 'get' in binding) {
+		let timer: ReturnType<typeof setTimeout> | undefined;
 		try {
-			const ac = new AbortController();
-			const timer = setTimeout(() => ac.abort(), 2000);
-			const value = await (binding as { get: () => Promise<string> }).get();
-			clearTimeout(timer);
-			return value && value.length > 0 ? 'ok' : 'missing';
+			const value = await Promise.race([
+				(binding as { get: () => Promise<string> }).get(),
+				new Promise<never>((_, reject) => {
+					timer = setTimeout(() => reject(new Error('probe_timeout')), SECRET_PROBE_TIMEOUT_MS);
+				})
+			]);
+			if (value && value.length > 0) return 'ok';
 		} catch {
-			return 'probe_failed';
+			bindingFailed = true;
+		} finally {
+			if (timer !== undefined) clearTimeout(timer);
 		}
 	}
-	return 'missing';
+
+	// Fall through to KV fallback (matches resolveSecret() semantics)
+	try {
+		if (await hasKvSecret(kv, kvKey)) return 'ok';
+	} catch {
+		return 'probe_failed';
+	}
+
+	if (bindingFailed) return 'probe_failed';
+	return isOptional ? 'optional' : 'missing';
 }
 
 export const GET: RequestHandler = async ({ platform, url }) => {
@@ -104,10 +169,17 @@ export const GET: RequestHandler = async ({ platform, url }) => {
 	// --- Secrets bindings (per-binding report, presence by default; deep probe when requested) ---
 	const envRec = env as unknown as Record<string, unknown>;
 	const secrets: Record<string, SecretStatus> = {};
-	const probe = deepProbe ? probeSecretBinding : async (b: unknown) => classifySecretBinding(b);
+	const allBindings: readonly SecretBindingName[] = [
+		...REQUIRED_SECRET_BINDINGS,
+		...OPTIONAL_SECRET_BINDINGS
+	];
 	await Promise.all(
-		[...REQUIRED_SECRET_BINDINGS, ...OPTIONAL_SECRET_BINDINGS].map(async (name) => {
-			secrets[name] = await probe(envRec[name]);
+		allBindings.map(async (name) => {
+			const isOptional = OPTIONAL_SECRET_SET.has(name);
+			const kvKey = SECRET_KV_KEYS[name];
+			secrets[name] = deepProbe
+				? await probeSecretBinding(envRec[name], env.NANDA_NODE_CACHE, kvKey, isOptional)
+				: await classifySecretBinding(envRec[name], env.NANDA_NODE_CACHE, kvKey, isOptional);
 		})
 	);
 	// Only fold secrets into overall status when the caller explicitly asked for a
