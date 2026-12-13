@@ -49,12 +49,18 @@
 		if (modalImg) modalImg.removeAttribute('src');
 	};
 
+	const ALLOWED_LIGHTBOX_SRCS = new Map([
+		['./assets/homeport-cubicube-header.webp', './assets/homeport-cubicube-header.webp']
+	]);
+
 	document.querySelectorAll('[data-lightbox-src]').forEach((trigger) => {
 		trigger.addEventListener('click', () => {
 			if (!modal || !modalImg) return;
-			modalImg.setAttribute('src', trigger.getAttribute('data-lightbox-src') || '');
+			const safeSrc = ALLOWED_LIGHTBOX_SRCS.get(trigger.getAttribute('data-lightbox-src') || '');
+			if (!safeSrc) return;
+			modalImg.src = safeSrc;
 			const alt = trigger.getAttribute('data-lightbox-alt') || '';
-			modalImg.setAttribute('alt', alt);
+			modalImg.alt = alt;
 			if (modalCap) modalCap.textContent = alt;
 			modal.hidden = false;
 		});
