@@ -1,0 +1,290 @@
+<!doctype html>
+<!-- SPDX-FileCopyrightText: 2026 Nexartis, LLC -->
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<meta name="theme-color" content="#090b10" />
+		<title>Homeport — Self-Hostable NANDA Node for Autonomous Agents</title>
+		<meta
+			name="description"
+			content="Open-source, self-hostable NANDA node on Cloudflare Workers (SvelteKit + D1/R2/KV) — agent DIDs, Ed25519 key rotation, certification trials, human-anchored delegation, CRDT federation, A2A, MCP, and UCP settlement."
+		/>
+		<meta property="og:title" content="Homeport — Self-Hostable NANDA Node for Autonomous Agents" />
+		<meta
+			property="og:description"
+			content="Identity, verifiable trust, delegation, and settlement at the edge. Apache-2.0 open source on Cloudflare Workers."
+		/>
+		<meta property="og:type" content="website" />
+		<meta property="og:url" content="https://nexartis.github.io/homeport/" />
+		<link rel="canonical" href="https://nexartis.github.io/homeport/" />
+		<meta property="og:image" content="https://nexartis.github.io/homeport/assets/social-preview.png" />
+		<meta name="twitter:card" content="summary_large_image" />
+		<meta name="twitter:image" content="https://nexartis.github.io/homeport/assets/social-preview.png" />
+		<link rel="icon" type="image/svg+xml" href="./assets/homeport-mark.svg" />
+		<link rel="stylesheet" href="./styles.css" />
+	</head>
+	<body>
+		<a class="sr-only" href="#main">Skip to content</a>
+
+		<header class="nav">
+			<div class="container nav__inner">
+				<a class="nav__brand" href="./">
+					<img src="./assets/homeport-mark.svg" width="22" height="22" alt="" />
+					<span>Homeport</span>
+				</a>
+
+				<nav class="nav__links" aria-label="Primary">
+					<a href="#capabilities">Capabilities</a>
+					<a href="#deployment">Core Cubi</a>
+					<a href="#quickstart">Quickstart</a>
+					<a href="https://nexartis.github.io/homeport-sdk/" target="_blank" rel="noopener noreferrer">SDK ↗</a>
+					<a href="https://nexartis.github.io/" target="_blank" rel="noopener noreferrer">Nexartis OSS ↗</a>
+				</nav>
+
+				<a
+					class="btn btn--secondary btn--sm"
+					href="https://github.com/Nexartis/homeport"
+					target="_blank"
+					rel="noopener noreferrer"
+				>
+					GitHub ↗
+				</a>
+			</div>
+		</header>
+
+		<main id="main">
+			<section class="hero">
+				<div class="container hero__grid">
+					<div>
+						<div class="meta-row">
+							<span class="badge badge--cyan">Apache-2.0 Open Source</span>
+							<span class="meta-note">Project NANDA Node · Cloudflare Workers</span>
+						</div>
+						<h1 class="hero__title">Every autonomous agent needs a verifiable homeport.</h1>
+						<p class="hero__lead">
+							A vessel voyages; its homeport is where its papers live. Homeport is a self-hostable NANDA node built with SvelteKit on Cloudflare Workers (D1, R2, KV) for agent identity, Ed25519 key rotation, certification trials, delegation, CRDT federation, and UCP settlement.
+						</p>
+						<div class="hero__ctas">
+							<a class="btn btn--primary" href="#quickstart">Self-Host Free on Workers</a>
+							<a
+								class="btn btn--secondary"
+								href="https://nexartis.github.io/homeport-sdk/"
+								target="_blank"
+								rel="noopener noreferrer"
+							>
+								TypeScript SDK ↗
+							</a>
+							<a
+								class="btn btn--secondary"
+								href="https://github.com/Nexartis/homeport"
+								target="_blank"
+								rel="noopener noreferrer"
+							>
+								View Source ↗
+							</a>
+						</div>
+					</div>
+
+					<div class="hero__media-card">
+						<img
+							src="./assets/homeport-hero.webp"
+							alt="Homeport architectural lighthouse node connecting edge agent workspaces"
+							width="1600"
+							height="900"
+						/>
+						<div class="hero__media-caption">
+							<span>Sovereign edge node · A2A JSON-RPC · MCP over HTTP · AgentAddr DNS</span>
+							<button type="button" class="text-btn" data-lightbox-src="./assets/homeport-cubicube-header.webp" data-lightbox-alt="Homeport Core Cubi overview diagram">
+								Inspect architecture diagram ↗
+							</button>
+						</div>
+					</div>
+				</div>
+			</section>
+
+			<section class="section" id="capabilities">
+				<div class="container">
+					<div class="section__head">
+						<div>
+							<h2 class="section__title">Eight verifiable edge capabilities in one node</h2>
+							<p class="section__lead">
+								Originating from the NANDA protocol architecture at MIT Media Lab, Homeport anchors identity, authority, action, contribution, and settlement in inspectable cryptographic records.
+							</p>
+						</div>
+						<a
+							class="text-link"
+							href="https://homeport-sdk.nexartis.com/api/"
+							target="_blank"
+							rel="noopener noreferrer"
+						>
+							TypeDoc API Reference ↗
+						</a>
+					</div>
+
+					<div class="grid-4">
+						<article class="card">
+							<span class="card__num">01 · Register</span>
+							<h3 class="card__title">DIDs &amp; AgentFacts</h3>
+							<p class="card__desc">
+								Publish self-owned decentralized identifiers and signed capability manifests with lookup, search, list, and stats endpoints.
+							</p>
+						</article>
+						<article class="card">
+							<span class="card__num">02 · Verify</span>
+							<h3 class="card__title">Ed25519 Key Rotation</h3>
+							<p class="card__desc">
+								Cryptographic key history with zero-downtime key rotation served directly at <code>/.well-known/keys/[version]</code>.
+							</p>
+						</article>
+						<article class="card">
+							<span class="card__num">03 · Certify</span>
+							<h3 class="card__title">Trials &amp; W3C Credentials</h3>
+							<p class="card__desc">
+								Automated certification trials, W3C Verifiable Credential issuance, and instant cascading revocation on policy drift.
+							</p>
+						</article>
+						<article class="card">
+							<span class="card__num">04 · Delegate</span>
+							<h3 class="card__title">Human-Anchored Grants</h3>
+							<p class="card__desc">
+								Scoped delegation chains with ancestor-expiry cascades, privilege narrowing, and 32-hop cascading revocation.
+							</p>
+						</article>
+						<article class="card">
+							<span class="card__num">05 · Federate</span>
+							<h3 class="card__title">CRDT Gossip &amp; AgentAddr</h3>
+							<p class="card__desc">
+								Peer-to-peer CRDT replication, adaptive discovery resolution, and the Lean Index serving as DNS for autonomous agents.
+							</p>
+						</article>
+						<article class="card">
+							<span class="card__num">06 · Protocols</span>
+							<h3 class="card__title">A2A, MCP &amp; Resolve</h3>
+							<p class="card__desc">
+								Standards-native JSON-RPC A2A at <code>/a2a</code>, Model Context Protocol at <code>/mcp</code>, and <code>/resolve</code> endpoints.
+							</p>
+						</article>
+						<article class="card">
+							<span class="card__num">07 · Settle</span>
+							<h3 class="card__title">Receipts &amp; UCP Checkout</h3>
+							<p class="card__desc">
+								Signed execution receipts, reputation snapshots, multi-currency wallets, subscriptions, invoices, and Universal Checkout.
+							</p>
+						</article>
+						<article class="card">
+							<span class="card__num">08 · Compose</span>
+							<h3 class="card__title">DAG Workflow Engine</h3>
+							<p class="card__desc">
+								Multi-agent orchestration across directed acyclic graphs with delegation enforcement, routing rules, and SSE run events.
+							</p>
+						</article>
+					</div>
+				</div>
+			</section>
+
+			<section class="section" id="deployment">
+				<div class="container">
+					<div class="section__head">
+						<div>
+							<h2 class="section__title">Built as a Cubicube Core Cubi</h2>
+							<p class="section__lead">
+								<code>cube.jsonc</code> and <code>wrangler.jsonc</code> declare every D1, R2, and KV binding so deployments succeed atomically or fail closed.
+							</p>
+						</div>
+					</div>
+
+					<div class="tabs" role="tablist" aria-label="Homeport deployment models">
+						<button type="button" class="tab is-active" role="tab" aria-selected="true" data-tab="self-host">
+							1. Self-Host Free
+						</button>
+						<button type="button" class="tab" role="tab" aria-selected="false" data-tab="managed">
+							2. Managed on Cubicube (Announced)
+						</button>
+						<button type="button" class="tab" role="tab" aria-selected="false" data-tab="distribute">
+							3. Distribute Customizations
+						</button>
+					</div>
+
+					<div class="tab-panel is-active" data-panel="self-host">
+						<h3 class="card__title">Run in your own Cloudflare account in minutes</h3>
+						<p class="card__desc">
+							Clone the Apache-2.0 repository and run <code>pnpm run setup</code>. The same Core Cubi contract creates your D1 database, R2 buckets, KV namespaces, and Worker routes locally or on Cloudflare.
+						</p>
+					</div>
+
+					<div class="tab-panel" data-panel="managed" hidden>
+						<h3 class="card__title">Managed hosting announced at cubicube.com (Not Yet Live)</h3>
+						<p class="card__desc">
+							Cubicube will run Homeport nodes on the exact same open Core Cubi contract at <code>cubicube.com</code>. Managed cloud provisioning is announced and not yet publicly live — self-hosting is available today.
+						</p>
+					</div>
+
+					<div class="tab-panel" data-panel="distribute" hidden>
+						<h3 class="card__title">Package policy or vertical customizations cleanly</h3>
+						<p class="card__desc">
+							Forks that keep <code>cube.jsonc</code> and <code>wrangler.jsonc</code> manifest-honest deploy through the exact same provisioning engine, ready for independent operation or partner distribution.
+						</p>
+					</div>
+				</div>
+			</section>
+
+			<section class="section" id="quickstart">
+				<div class="container split-2">
+					<div>
+						<h2 class="section__title">Self-host quickstart</h2>
+						<p class="section__lead">
+							Requires Node 22+, pnpm, and a Cloudflare Workers account. Runs cleanly on local Wrangler emulation before deploying to production edge.
+						</p>
+						<ul class="bullet-list">
+							<li>Stack: SvelteKit 2 + Svelte 5 + Cloudflare D1 / R2 / KV</li>
+							<li>License: Apache-2.0 with REUSE v3.3 verification</li>
+							<li>Pair with <code>@nexartis/homeport-sdk</code> from npm</li>
+						</ul>
+					</div>
+
+					<div class="code-card">
+						<div class="code-card__head">
+							<span>Terminal</span>
+							<button type="button" class="text-btn" data-copy-target="homeport-cli">Copy</button>
+						</div>
+						<pre id="homeport-cli"><code>git clone https://github.com/Nexartis/homeport.git
+cd homeport
+pnpm install
+pnpm run setup
+pnpm run dev</code></pre>
+					</div>
+				</div>
+			</section>
+		</main>
+
+		<footer class="footer">
+			<div class="container footer__inner">
+				<p>
+					Homeport — Apache-2.0 open source by <a href="https://nexartis.com" target="_blank" rel="noopener noreferrer">Nexartis LLC</a> · Trust infrastructure that stays checkable, never merely asserted.
+				</p>
+				<div class="footer__links">
+					<a href="https://github.com/Nexartis/homeport" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+					<a href="https://nexartis.github.io/homeport-sdk/" target="_blank" rel="noopener noreferrer">Homeport SDK ↗</a>
+					<a href="https://homeport-sdk.nexartis.com/api/" target="_blank" rel="noopener noreferrer">TypeDoc API ↗</a>
+					<a href="https://nexartis.ai/" target="_blank" rel="noopener noreferrer">Nexartis.ai ↗</a>
+					<a href="https://nexartis.github.io/" target="_blank" rel="noopener noreferrer">All 6 Showcases ↗</a>
+				</div>
+			</div>
+		</footer>
+
+		<div class="modal" id="lightbox" hidden aria-modal="true" role="dialog" aria-label="Architecture preview">
+			<button type="button" class="modal__backdrop" data-lightbox-close aria-label="Close"></button>
+			<div class="modal__box">
+				<div class="modal__bar">
+					<span id="lightbox-caption">Architecture Overview</span>
+					<button type="button" class="btn btn--secondary btn--sm" data-lightbox-close>Close</button>
+				</div>
+				<img id="lightbox-img" alt="" />
+			</div>
+		</div>
+
+		<script src="./app.js" defer></script>
+	</body>
+</html>

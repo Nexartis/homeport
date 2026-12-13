@@ -12,6 +12,7 @@ path = [
   "docs/**",
   "assets/**",
   "public/**",
+  "site/**",
   "static/**",
   ".github/**",
   "scripts/**",
@@ -56,3 +57,9 @@ path = [
 ]
 SPDX-FileCopyrightText = "2026 Nexartis, LLC"
 SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["site/fonts/**/*.ttf"]
+precedence = "override"
+SPDX-FileCopyrightText = "Font Authors (SIL Open Font License 1.1)"
+SPDX-License-Identifier = "OFL-1.1"

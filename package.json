@@ -48,8 +48,8 @@
 		"@eslint/js": "^9.39.1",
 		"@playwright/test": "1.61.0",
 		"@resvg/resvg-js": "^2.6.2",
-		"@sveltejs/adapter-cloudflare": "^7.2.8",
-		"@sveltejs/kit": "2.70.2",
+		"@sveltejs/adapter-cloudflare": "^7.2.10",
+		"@sveltejs/kit": "2.70.4",
 		"@sveltejs/vite-plugin-svelte": "^6.2.4",
 		"@types/qrcode": "^1.5.6",
 		"@vitest/runner": "^3.2.6",
@@ -72,7 +72,7 @@
 		"tailwindcss": "^3.4.19",
 		"typescript": "^5.9.3",
 		"typescript-eslint": "^8.48.1",
-		"vite": "^7.3.5",
+		"vite": "^7.3.8",
 		"vitest": "^3.2.6",
 		"wrangler": "^4.103.0"
 	},
@@ -90,7 +90,7 @@
 		"lucide-svelte": "^0.575.0",
 		"nanoid": "^5.1.16",
 		"qrcode": "^1.5.4",
-		"zod": "^4.4.3"
+		"zod": "^4.6.7"
 	},
 	"engines": {
 		"node": ">=20.19.0",
