@@ -9,6 +9,7 @@
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](./LICENSE)
 [![npm: @nexartis/homeport-sdk](https://img.shields.io/npm/v/@nexartis/homeport-sdk.svg?label=%40nexartis%2Fhomeport-sdk)](https://www.npmjs.com/package/@nexartis/homeport-sdk)
 [![Docs](https://img.shields.io/badge/docs-homeport--sdk.nexartis.com-informational)](https://homeport-sdk.nexartis.com)
+[![Showcase](https://img.shields.io/badge/showcase-nexartis.github.io%2Fhomeport-0f172a)](https://nexartis.github.io/homeport/)
 
 **Every agent needs a homeport.**
 
@@ -22,6 +23,7 @@ makes them verifiable wherever they go.
 
 ## Ecosystem
 
+- **[nexartis.github.io/homeport](https://nexartis.github.io/homeport/)** — interactive project showcase and quickstart.
 - **[Nexartis/homeport-sdk](https://github.com/Nexartis/homeport-sdk)** —
   official TypeScript SDK for Homeport nodes.
 - **[`@nexartis/homeport-sdk`](https://www.npmjs.com/package/@nexartis/homeport-sdk)** —
