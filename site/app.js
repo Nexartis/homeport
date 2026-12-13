@@ -46,6 +46,7 @@
 	const closeModal = () => {
 		if (!modal) return;
 		modal.hidden = true;
+		if (modalImg) modalImg.removeAttribute('src');
 	};
 
 	document.querySelectorAll('[data-lightbox-src]').forEach((trigger) => {
