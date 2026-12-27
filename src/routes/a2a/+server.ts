@@ -4,10 +4,9 @@
  *   post:
  *     summary: A2A JSON-RPC 2.0 protocol handler
  *     description: |
- *       Dispatches Agent-to-Agent protocol messages. Methods follow `{domain}.{action}` convention.
- *       Supported actions: cert.start, cert.status, policy.eval, policy.rules.get, audit.intent,
- *       audit.settle, audit.reconcile, audit.wallet, reputation.get, agent.register, agent.lookup,
- *       delegation.grant, delegation.revoke, delegation.check.
+ *       A2A 1.0 SendMessage accepts a single application/json data part for public search_agents.
+ *       Discovery returns a terminal message. Task methods are unsupported.
+ *       The separate message/send method accepts JSON text actions such as delegation.check.
  *     tags:
  *       - Protocol
  *     requestBody:
@@ -36,6 +35,7 @@
  */
 import type { RequestHandler } from './$types';
 import { handleA2A } from '$lib/services/a2a';
+import { handleDiscovery } from '$lib/server/a2a-discovery';
 import { createDbClient } from '$lib/db/client';
 import {
 	grantDelegation,
@@ -86,14 +86,19 @@ export const POST: RequestHandler = async (event) => {
 	const { request, platform, locals } = event;
 	const env = platform!.env as import('$lib/types').Env;
 
-	// Peek at the envelope. If it's a delegation.* action, handle here.
-	// Otherwise, replay the request to the frozen a2a service module.
+	// Only the custom message/send binding can dispatch text actions.
 	const raw = await request.text();
-	let envelope: A2AEnvelope | null = null;
+	let envelope: A2AEnvelope;
 	try {
 		envelope = JSON.parse(raw) as A2AEnvelope;
 	} catch {
-		envelope = null;
+		return rpcError('Parse error', -32700, undefined);
+	}
+	if (!envelope || typeof envelope !== 'object' || Array.isArray(envelope)) {
+		return rpcError('Invalid JSON-RPC request', -32600, undefined);
+	}
+	if (envelope.method && envelope.method !== 'message/send') {
+		return handleDiscovery(request.headers, envelope, env.DB);
 	}
 
 	const text = envelope?.params?.message?.parts?.[0]?.text;

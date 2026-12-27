@@ -60,6 +60,51 @@ export async function listAllAgents(db: DbClient) {
 		.where(inArray(agentAddrs.visibility, [...DISCOVERABLE_VISIBILITIES]));
 }
 
+// Match decoded string elements, never JSON syntax, object fields or invalid legacy values.
+function containsDiscoveryTerm(
+	column: typeof agentAddrs.tags | typeof agentAddrs.capabilities,
+	query: string
+) {
+	return sql`exists (
+		select 1 from json_each(
+			case when json_valid(${column}) then
+				case when json_type(${column}) = 'array' then ${column} else '[]' end
+			else '[]' end
+		) as item
+		where item.type = 'text' and instr(lower(item.value), lower(${query})) > 0
+	)`;
+}
+
+/** Public A2A search is restricted to registry IDs, capabilities and tags.
+ * Keep opaque AgentFacts, operational URLs and signing metadata out of both
+ * the search predicates and the result. A single snapshot supplies the total. */
+export async function searchDiscoveryAgents(db: DbClient, query: string) {
+	const limit = 10;
+	const rows = await db
+		.select({ id: agentAddrs.agentId, total: sql<number>`count(*) over ()` })
+		.from(agentAddrs)
+		.where(
+			and(
+				inArray(agentAddrs.visibility, [...DISCOVERABLE_VISIBILITIES]),
+				eq(agentAddrs.status, 'alive'),
+				or(
+					sql`instr(lower(${agentAddrs.agentId}), lower(${query})) > 0`,
+					containsDiscoveryTerm(agentAddrs.tags, query),
+					containsDiscoveryTerm(agentAddrs.capabilities, query)
+				)
+			)
+		)
+		.orderBy(agentAddrs.agentId)
+		.limit(limit);
+
+	// The registry address has no separate display name.
+	const results = rows.map(({ id }) => {
+		if (!id?.trim()) throw new Error('Invalid discovery record');
+		return { id, name: id };
+	});
+	return { results, total: rows[0]?.total ?? 0, limit };
+}
+
 /** Search agents with optional query and capability filter.
  *  Searches agent_id, agent_url, tags, capabilities, and agent_facts.agent_name. */
 export async function searchAgents(

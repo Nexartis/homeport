@@ -23,7 +23,7 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 
-export const GET: RequestHandler = async ({ platform }) => {
+export const GET: RequestHandler = async ({ platform, url }) => {
 	const env = platform!.env;
 	const baseUrl = env.NANDA_REGISTRY_URL;
 	// Tenant-configurable provider identity. Falls back to the node's own
@@ -40,8 +40,8 @@ export const GET: RequestHandler = async ({ platform }) => {
 		protocolVersions: ['1.0'],
 		supportedInterfaces: [
 			{
-				url: `${baseUrl}/a2a`,
-				protocolBinding: 'HTTP+JSON',
+				url: `${url.origin}/a2a`,
+				protocolBinding: 'JSONRPC',
 				protocolVersion: '1.0'
 			}
 		],
@@ -54,6 +54,16 @@ export const GET: RequestHandler = async ({ platform }) => {
 			extendedAgentCard: false
 		},
 		skills: [
+			{
+				id: 'agent-discovery',
+				name: 'Agent Discovery',
+				description:
+					'SendMessage supports search_agents for public registry metadata. Returns a single message without creating a task.',
+				tags: ['registry', 'discovery', 'search'],
+				inputModes: ['application/json'],
+				outputModes: ['application/json'],
+				securityRequirements: []
+			},
 			{
 				id: 'registry',
 				name: 'Agent Registry',
