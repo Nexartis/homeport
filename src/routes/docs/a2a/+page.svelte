@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 </script>
 
@@ -16,8 +17,7 @@
 	<h1>A2A Protocol</h1>
 	<p>
 		The <strong>Agent-to-Agent (A2A)</strong> protocol is a JSON-RPC 2.0 interface for inter-agent
-		communication. NANDA nodes expose a single <code>POST /a2a</code> endpoint that routes messages based
-		on action types.
+		communication. Homeport serves public discovery and custom actions at <code>POST /a2a</code>.
 	</p>
 
 	<h2>Endpoint</h2>
@@ -26,8 +26,28 @@
 Content-Type: application/json</code
 		></pre>
 
-	<h2>Request Format</h2>
-	<p>All A2A messages follow the JSON-RPC 2.0 envelope with a nested message structure:</p>
+	<h2>Public discovery</h2>
+	<p>
+		Use the <code>agent-discovery</code> skill at the exact HTTPS JSONRPC URL in
+		<code>/.well-known/agent-card.json</code>. Homeport SDK 1.4.0 checks this card before each
+		search. No credentials are required.
+	</p>
+	<pre><code>await client.federation.searchAgents(endpoint, 'planning')</code></pre>
+	<p>
+		The SDK sends <code>SendMessage</code> with <code>A2A-Version: 1.0</code> and one
+		<code>application/json</code> data part. The <code>search_agents</code> operation accepts a
+		nonblank <code>arguments.query</code> of up to 256 characters.
+	</p>
+	<p>
+		<code>result.message.parts[0].data</code> contains <code>results</code>, <code>total</code>
+		and <code>limit</code>. Each match uses its registry ID for both <code>id</code> and
+		<code>name</code>. A successful search can return zero matches. Discovery ends with this
+		message. Homeport rejects <code>GetTask</code> and <code>CancelTask</code> with code
+		<code>-32601</code>.
+	</p>
+
+	<h2>Custom action request</h2>
+	<p>Use <code>message/send</code> for JSON text actions. Delegation requires authentication.</p>
 	<pre><code
 			>&#123;
   "jsonrpc": "2.0",
@@ -97,8 +117,8 @@ Content-Type: application/json</code
 		</div>
 	</div>
 
-	<h2>Response Format</h2>
-	<p>Successful responses return a JSON-RPC 2.0 result with the same A2A message envelope:</p>
+	<h2>Custom action response</h2>
+	<p>Successful actions return a JSON-RPC 2.0 result with a text part.</p>
 	<pre><code
 			>&#123;
   "jsonrpc": "2.0",
@@ -153,8 +173,9 @@ Content-Type: application/json</code
 
 	<div class="callout callout-info">
 		<strong>Related reading</strong>
-		<a href="/blog/nanda-a2a-mcp">NANDA Meets A2A &amp; MCP</a> — how NANDA implements both
-		protocols side by side ·
-		<a href="/blog/protocol-bridge">The Protocol Bridge</a> — cross-protocol translation for agent interoperability
+		<a href={resolve('/blog/nanda-a2a-mcp')}>NANDA Meets A2A &amp; MCP</a> — how NANDA implements
+		both protocols side by side ·
+		<a href={resolve('/blog/protocol-bridge')}>The Protocol Bridge</a> — cross-protocol translation for
+		agent interoperability
 	</div>
 </div>
