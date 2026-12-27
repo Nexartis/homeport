@@ -11,9 +11,48 @@ This document owns the current API and protocol contract map: public REST routes
 | Public REST    | Registry, lookup, search, list, stats, health, trust badges, AgentFacts, resolution, well-known endpoints.            |
 | Admin REST     | Authenticated settings, keys, invitations, audit, billing, federation, analytics, trust, queue/cron, and domain APIs. |
 | Developer REST | Developer API keys, earnings, invoices, webhooks, subscriptions, UCP, orchestration, and payment helpers.             |
-| A2A            | JSON-RPC 2.0 at `/a2a`; methods follow `{domain}.{action}`.                                                           |
+| A2A            | JSON-RPC 2.0 at `/a2a` with `SendMessage` for public discovery and `message/send` for custom text actions.          |
 | MCP            | JSON-RPC/MCP over HTTP at `/mcp`; bearer `nanda_` API key required through the developer API-key path.                |
 | OpenAPI        | Generated to `static/openapi.json` by `sveltekit-openapi-generator`; currently partial.                               |
+
+## A2A discovery
+
+Homeport SDK 1.4.0 checks the serving origin's `/.well-known/agent-card.json`
+for a matching HTTPS JSONRPC interface and `agent-discovery` skill before
+calling `client.federation.searchAgents(endpoint, query)`. The SDK supplies
+`A2A-Version: 1.0` and `Content-Type: application/json` with the following body.
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": "request-1",
+  "method": "SendMessage",
+  "params": {
+    "message": {
+      "role": "ROLE_USER",
+      "messageId": "message-1",
+      "parts": [{
+        "mediaType": "application/json",
+        "data": { "operation": "search_agents", "arguments": { "query": "planning" } }
+      }]
+    }
+  }
+}
+```
+
+Supply one nonblank query of up to 256 characters. The search matches literal
+substrings in IDs, tags and capabilities for live `public` and `for_hire`
+registrations. The reply echoes the RPC ID and ends with a `ROLE_AGENT`
+message containing fresh message and context IDs. Its single JSON data part
+contains `results`, the full match count `total` and `limit` (10). The first
+10 matches are ordered by registry ID, which serves as both `id` and `name`.
+Zero matches yields an empty results array. A match grants no execution rights.
+
+The structured binding returns JSON-RPC errors over HTTP 200. Unsupported
+methods including `GetTask` and `CancelTask` return `-32601`. Wrong parts or
+operations return `-32602`. A registry failure returns `-32603`. Only the
+separate `message/send` binding dispatches text actions. Delegation continues
+to require authentication and the applicable grant or operator authority.
 
 ## MCP tools
 

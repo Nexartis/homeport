@@ -60,6 +60,9 @@ function buildCorsHeaders(
 		'Access-Control-Allow-Headers':
 			'Content-Type, Authorization, Accept, X-PAYMENT-AGENT, X-PAYMENT-TX-ID, X-PAYMENT-AMOUNT, X-PAYMENT-SIG'
 	};
+	if (new URL(request.url).pathname === '/a2a') {
+		baseHeaders['Access-Control-Allow-Headers'] += ', A2A-Version';
+	}
 	let origin: string | null = '*';
 	if (environment === 'production') {
 		const allowedStr = env?.CORS_ALLOWED_ORIGINS || env?.NANDA_PROD_ORIGINS || env?.VITE_BASE_URL;
