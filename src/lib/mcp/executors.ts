@@ -399,8 +399,8 @@ export async function execExportAgent(
 	params: { agent_id: string; target_protocol: string }
 ) {
 	const { SwitchboardService } = await import('$lib/services/switchboard');
-	const { getAgentById } = await import('$lib/db/repositories/registry');
-	const agent = await getAgentById(db, params.agent_id);
+	const { getVisibleAgentById } = await import('$lib/db/repositories/registry');
+	const agent = await getVisibleAgentById(db, params.agent_id);
 	if (!agent) return { error: 'Agent not found', agent_id: params.agent_id };
 
 	const staticEndpoints: Array<{ url: string; protocol: string }> = [];

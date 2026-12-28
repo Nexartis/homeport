@@ -14,7 +14,8 @@
 
 import { eq, desc } from 'drizzle-orm';
 import type { DbClient } from '$lib/db/client';
-import { agentAddrs, probeRuns, reputationSnapshots } from '$lib/db/schema';
+import { probeRuns, reputationSnapshots } from '$lib/db/schema';
+import { getVisibleAgentById } from '$lib/db/repositories/registry';
 import { insertResolutionLog } from '$lib/db/repositories/resolution-log';
 import type {
 	ResolutionContext,
@@ -53,9 +54,7 @@ export class ResolverService {
 		const start = Date.now();
 
 		// 1. Look up agent data
-		const agentRow = await this.db.query.agentAddrs.findFirst({
-			where: eq(agentAddrs.agentId, agentId)
-		});
+		const agentRow = await getVisibleAgentById(this.db, agentId);
 
 		if (!agentRow) {
 			log.warn('resolve', `Agent not found: ${agentId}`);

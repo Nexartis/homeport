@@ -11,7 +11,7 @@
 
 import { json, type RequestHandler } from '@sveltejs/kit';
 import { createDbClient } from '$lib/db/client';
-import { getAgentById } from '$lib/db/repositories/registry';
+import { getVisibleAgentById } from '$lib/db/repositories/registry';
 import { SwitchboardService } from '$lib/services/switchboard';
 import type { ProtocolType } from '$lib/types/switchboard';
 import type { AgentFactsV2Placeholder } from '$lib/types/resolver';
@@ -50,7 +50,7 @@ export const POST: RequestHandler = async ({ request, platform, locals }) => {
 	}
 
 	try {
-		const agent = await getAgentById(db, agentId);
+		const agent = await getVisibleAgentById(db, agentId);
 		if (!agent) {
 			return json({ error: `Agent ${agentId} not found` }, { status: 404 });
 		}
