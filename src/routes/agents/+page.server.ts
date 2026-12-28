@@ -1,7 +1,8 @@
 import type { PageServerLoad } from './$types';
 import { createDbClient } from '$lib/db/client';
 import { agentAddrs } from '$lib/db/schema';
-import { desc, like } from 'drizzle-orm';
+import { and, desc, inArray, like } from 'drizzle-orm';
+import { DISCOVERABLE_VISIBILITIES } from '$lib/types/agent-visibility';
 import { safeParseStringArray } from '$lib/utils/safe-json';
 import { formatDateISO } from '$lib/utils/date';
 
@@ -39,7 +40,12 @@ export const load: PageServerLoad = async ({ platform, url }) => {
 				registered_at: agentAddrs.registeredAt
 			})
 			.from(agentAddrs)
-			.where(q ? like(agentAddrs.agentId, `%${q}%`) : undefined)
+			.where(
+				and(
+					inArray(agentAddrs.visibility, [...DISCOVERABLE_VISIBILITIES]),
+					q ? like(agentAddrs.agentId, `%${q}%`) : undefined
+				)
+			)
 			.orderBy(desc(agentAddrs.registeredAt));
 
 		const agentList: AgentInfo[] = rows.map((r) => ({

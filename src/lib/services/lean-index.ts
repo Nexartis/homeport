@@ -8,6 +8,7 @@
 
 import type { DbClient } from '$lib/db/client';
 import { upsertAgentAddr, getAgentAddr, countAgentAddrs } from '$lib/db/repositories';
+import { getVisibleAgentById } from '$lib/db/repositories/registry';
 import type {
 	AgentAddr,
 	AgentAddrCreateInput,
@@ -117,7 +118,7 @@ export class LeanIndexService {
 			quiltType: input.quilt_type ?? 'native'
 		});
 
-		const agentAddr = this.recordToAgentAddr(record);
+		const agentAddr = LeanIndexService.recordToAgentAddr(record);
 		await this.cacheAddr(agentAddr);
 
 		log.info('createAgentAddr', `Created AgentAddr for ${input.agent_id}`, {
@@ -128,44 +129,22 @@ export class LeanIndexService {
 		return agentAddr;
 	}
 
-	/** Resolve an agent ID to its signed AgentAddr (KV cache → D1 fallback). */
+	/** A cached address carries no visibility. Read the current row, including its original signer. */
+	static async getVisibleAddress(db: DbClient, agentId: string): Promise<AgentAddr | null> {
+		const record = await getVisibleAgentById(db, agentId);
+		return record ? LeanIndexService.recordToAgentAddr(record) : null;
+	}
+
 	async resolve(agentId: string): Promise<AgentAddrResolution | null> {
-		// Check KV cache first
-		const cached = await this.kv.get(`addr:${agentId}`, 'text');
-		if (cached) {
-			let agentAddr: AgentAddr | null;
-			try {
-				agentAddr = JSON.parse(cached);
-			} catch {
-				// Corrupted cache entry — treat as cache miss and invalidate
-				log.warn('resolve', 'Corrupt KV cache entry, treating as miss', { agentId });
-				await this.kv.delete(`addr:${agentId}`);
-				agentAddr = null;
-			}
-			if (agentAddr) {
-				// Check expiry
-				if (agentAddr.expires_at && agentAddr.expires_at <= Math.floor(Date.now() / 1000)) {
-					return null; // expired
-				}
-				return { agent_addr: agentAddr, cached: true, resolved_at: Math.floor(Date.now() / 1000) };
-			}
-		}
-
-		// Fallback to D1
-		const record = await getAgentAddr(this.db, agentId);
-		if (!record) return null;
-
-		const agentAddr = this.recordToAgentAddr(record);
-
-		// Check expiry
-		if (agentAddr.expires_at && agentAddr.expires_at <= Math.floor(Date.now() / 1000)) {
+		const agentAddr = await LeanIndexService.getVisibleAddress(this.db, agentId);
+		const now = Math.floor(Date.now() / 1000);
+		if (!agentAddr || (agentAddr.expires_at !== undefined && agentAddr.expires_at <= now))
 			return null;
-		}
 
-		// Cache the result
-		await this.cacheAddr(agentAddr);
-
-		return { agent_addr: agentAddr, cached: false, resolved_at: Math.floor(Date.now() / 1000) };
+		// A stale or malformed entry must never substitute an earlier identity or endpoint.
+		const cached = (await this.kv.get(`addr:${agentId}`, 'text')) === JSON.stringify(agentAddr);
+		if (!cached) await this.cacheAddr(agentAddr);
+		return { agent_addr: agentAddr, cached, resolved_at: now };
 	}
 
 	/** Revoke an AgentAddr — marks expired, invalidates cache. */
@@ -254,7 +233,7 @@ export class LeanIndexService {
 	}
 
 	/** Convert a database record to an AgentAddr. */
-	private recordToAgentAddr(record: {
+	private static recordToAgentAddr(record: {
 		agentId: string;
 		publicKeyHex: string;
 		factsUrl: string | null;
