@@ -70,7 +70,10 @@ async function setYanezEnabled(enabled: boolean): Promise<void> {
 		.run();
 }
 
-const testEnv = () => env as unknown as Env;
+// SELF.fetch updates the shared test environment to its HTTP origin. This
+// service-only fixture needs a stable HTTPS callback regardless of file order.
+const testEnv = () =>
+	({ ...env, VITE_BASE_URL: 'https://your-node.example.com' }) as unknown as Env;
 
 /** Extract the `cap` query param from a callback URL. */
 function capOf(callbackUrl: string): string {
