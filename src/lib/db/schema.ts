@@ -1,10 +1,10 @@
 /**
  * Drizzle ORM Schema — nexartis-nanda-node
  *
- * Single source of truth for all 57 database tables across 21 domains.
+ * Single source of truth for all 58 database tables across 21 domains.
  * Baseline migration: drizzle/migrations/0000_initial.sql
  *
- * Domains: Registry (3), Certifier (4), Compliance (3), Observer (3), Auditor (4),
+ * Domains: Registry (4), Certifier (4), Compliance (3), Observer (3), Auditor (4),
  *   Developer Keys (1), Trust (3), Trust Framework (2), Webhooks (1), Versioning (1),
  *   UCP (1), Billing (2), Revenue Sharing (3), Multi-Currency (1),
  *   Subscriptions (2), Invoices (2), Lean Index (1), Resolver (2),
@@ -23,8 +23,24 @@ import {
 import { sql } from 'drizzle-orm';
 
 // ===================================================================
-// REGISTRY DOMAIN (3 tables)
+// REGISTRY DOMAIN (4 tables)
 // ===================================================================
+
+/** Private KYM delivery receipts survive removal of the discovery row. */
+export const kymRegistryProjections = sqliteTable(
+	'kym_registry_projections',
+	{
+		agentId: text('agent_id').primaryKey(),
+		environment: text('environment').notNull(),
+		ownerDigest: text('owner_digest').notNull(),
+		cardDigest: text('card_digest').notNull(),
+		createdAt: integer('created_at')
+			.notNull()
+			.default(sql`(unixepoch())`),
+		withdrawnAt: integer('withdrawn_at')
+	},
+	(table) => ({ cardIdx: uniqueIndex('idx_kym_projection_card').on(table.cardDigest) })
+);
 
 export const agentFacts = sqliteTable(
 	'agent_facts',

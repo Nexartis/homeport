@@ -64,6 +64,13 @@
       "when": 1787443200000,
       "tag": "0008_federation_peer_public_keys",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "6",
+      "when": 1798419840000,
+      "tag": "0009_kym_registry_projections",
+      "breakpoints": true
     }
   ]
 }
