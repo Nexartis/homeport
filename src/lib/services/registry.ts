@@ -6,6 +6,7 @@
 import { sql } from 'drizzle-orm';
 import type { DbClient } from '$lib/db/client';
 import { clients } from '$lib/db/schema';
+import { getVisibleAgentById } from '$lib/db/repositories/registry';
 import {
 	upsertAgent,
 	getAgentById,
@@ -137,10 +138,8 @@ export async function lookupAgent(
 	db: DbClient,
 	agentId: string
 ): Promise<Record<string, unknown> | null> {
-	const row = await getAgentById(db, agentId);
-	if (!row) return null;
-	if ((normalizeVisibility(row.visibility) ?? 'public') === 'private') return null;
-	return toAgentRecord(row);
+	const row = await getVisibleAgentById(db, agentId);
+	return row ? toAgentRecord(row) : null;
 }
 
 export async function listAgents(db: DbClient): Promise<Record<string, unknown>[]> {

@@ -52,6 +52,18 @@ export async function getAgentById(db: DbClient, agentId: string) {
 	);
 }
 
+/** Exact-ID discovery also accepts unlisted registrations. Unknown states stay hidden. */
+function visibleAgent(agentId: string) {
+	return and(
+		eq(agentAddrs.agentId, agentId),
+		inArray(agentAddrs.visibility, [...DISCOVERABLE_VISIBILITIES, 'unlisted'])
+	);
+}
+
+export async function getVisibleAgentById(db: DbClient, agentId: string) {
+	return (await db.query.agentAddrs.findFirst({ where: visibleAgent(agentId) })) ?? null;
+}
+
 /** List all discoverable agents (visibility public/for_hire) with full columns */
 export async function listAllAgents(db: DbClient) {
 	return await db
@@ -264,13 +276,14 @@ export async function upsertAgentFacts(
 		});
 }
 
-/** Get agent facts JSON by agent ID */
+/** Public facts and cached credentials follow the current registration in the same read. */
 export async function getAgentFacts(db: DbClient, agentId: string) {
-	return (
-		(await db.query.agentFacts.findFirst({
-			where: eq(agentFacts.agentId, agentId)
-		})) ?? null
-	);
+	const [row] = await db
+		.select({ facts: agentFacts })
+		.from(agentFacts)
+		.innerJoin(agentAddrs, eq(agentAddrs.agentId, agentFacts.agentId))
+		.where(visibleAgent(agentId));
+	return row?.facts ?? null;
 }
 
 // ===================================================================

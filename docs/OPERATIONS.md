@@ -149,3 +149,28 @@ match your Cloudflare tenancy.
   packages such as `esbuild`, `sharp`, and `@scarf/scarf`. Do not
   run `pnpm approve-builds` without reviewing the package list.
 - Local high/critical audit status: `pnpm audit --audit-level high`.
+
+## Discovery-only deployment
+
+Use `deployment/discovery-worker.mjs` as the Worker entry in a private overlay
+to restore public reads while enrollment, signing and owner approvals remain
+on hold. Build the ordinary Homeport bundle first. Set `NANDA_REGISTRY_URL`
+to the precise HTTPS origin without a trailing slash. Use one environment's
+own D1, KV and private evidence bucket. Omit the static assets binding, cron
+triggers and queue consumers. Disable Workers.dev and preview URLs. Check the
+resulting configuration in a dry run before binding one custom domain.
+
+The root lists the available read endpoints. The entry delegates anonymous
+GET, HEAD and OPTIONS requests for health, search, list, exact lookup and the
+current public key to Homeport. It preserves normal rate limiting, strips
+account credentials and returns 503 for writes. Only public and for-hire
+records contribute to the public health count. No A2A, MCP, administrative
+or payment service is advertised. Never use a public listing to infer
+permission to publish a previously offline record.
+
+Before a cutover, record a database recovery point, stop writers, migrate
+offline and hold registrations without publication authority as private.
+Check deep health, key continuity, empty and populated searches, private
+lookup refusal and the effect of withdrawal before enabling the relevant
+operations. Roll back the route first if a check fails. A switch to the full
+node requires separate acceptance of its additional routes and permissions.

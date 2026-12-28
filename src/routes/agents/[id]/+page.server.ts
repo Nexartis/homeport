@@ -1,7 +1,8 @@
 import type { PageServerLoad } from './$types';
 import { error } from '@sveltejs/kit';
 import { createDbClient } from '$lib/db/client';
-import { agentAddrs, agentFacts, certificates, reputationSnapshots } from '$lib/db/schema';
+import { getVisibleAgentById } from '$lib/db/repositories/registry';
+import { agentFacts, certificates, reputationSnapshots } from '$lib/db/schema';
 import { eq, desc } from 'drizzle-orm';
 import { safeParseStringArray } from '$lib/utils/safe-json';
 import { createLogger } from '$lib/utils/logger';
@@ -16,9 +17,10 @@ export const load: PageServerLoad = async ({ params, platform }) => {
 	const agentId = decodeURIComponent(params.id);
 
 	try {
-		// Parallel load: agent + facts + latest certs + latest reputation
-		const [agent, facts, certs, reputation] = await Promise.all([
-			db.query.agentAddrs.findFirst({ where: eq(agentAddrs.agentId, agentId) }),
+		const agent = await getVisibleAgentById(db, agentId);
+		if (!agent) error(404, 'Agent not found');
+
+		const [facts, certs, reputation] = await Promise.all([
 			db.query.agentFacts.findFirst({ where: eq(agentFacts.agentId, agentId) }),
 			db
 				.select()
@@ -33,8 +35,6 @@ export const load: PageServerLoad = async ({ params, platform }) => {
 				.orderBy(desc(reputationSnapshots.createdAt))
 				.limit(1)
 		]);
-
-		if (!agent) error(404, 'Agent not found');
 
 		return {
 			agent: {

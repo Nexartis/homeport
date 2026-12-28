@@ -30,7 +30,8 @@ import { agentAddrs } from '$lib/db/schema';
 import { createLogger } from '$lib/utils/logger';
 import { KV_SECRET_PREFIX } from '$lib/utils/resolve-secret';
 import { SECRET_KEYS } from '$lib/utils/node-secrets';
-import { sql } from 'drizzle-orm';
+import { inArray, sql } from 'drizzle-orm';
+import { DISCOVERABLE_VISIBILITIES } from '$lib/types/agent-visibility';
 
 const log = createLogger(undefined, 'health');
 
@@ -150,7 +151,11 @@ export const GET: RequestHandler = async ({ platform, url }) => {
 	let agentCount = 0;
 	try {
 		const dbClient = createDbClient(env.DB);
-		const [row] = await dbClient.select({ cnt: sql<number>`COUNT(*)` }).from(agentAddrs);
+		// A public health check must not count private or unlisted registrations.
+		const [row] = await dbClient
+			.select({ cnt: sql<number>`COUNT(*)` })
+			.from(agentAddrs)
+			.where(inArray(agentAddrs.visibility, [...DISCOVERABLE_VISIBILITIES]));
 		agentCount = row?.cnt ?? 0;
 		db = 'ok';
 	} catch (err) {

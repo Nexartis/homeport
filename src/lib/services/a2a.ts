@@ -48,7 +48,7 @@ import {
 	computeReputation
 } from '$lib/services/observer/service';
 import { declareIntent, submitTransaction, getAuditStatus } from '$lib/services/auditor/service';
-import { getAgentById, getAgentUrl } from '$lib/db/repositories/registry';
+import { getVisibleAgentById, getAgentUrl } from '$lib/db/repositories/registry';
 
 interface A2ARequest {
 	jsonrpc: string;
@@ -341,7 +341,7 @@ export async function handleA2A(request: Request, env: Env): Promise<Response> {
 					if (!['a2a', 'mcp', 'nlweb'].includes(protocol)) {
 						return jsonRpcError("protocol must be 'a2a', 'mcp', or 'nlweb'", -32602, body.id);
 					}
-					const agent = await getAgentById(db, payload.agent_id);
+					const agent = await getVisibleAgentById(db, payload.agent_id);
 					if (!agent) {
 						return jsonRpcError(`Agent ${payload.agent_id} not found`, -32001, body.id);
 					}
