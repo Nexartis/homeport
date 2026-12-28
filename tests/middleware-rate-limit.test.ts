@@ -4,7 +4,7 @@
  * Tests the KV-based fixed-window rate limiter directly (unit-level)
  * and via SELF.fetch() (integration-level) to verify hooks.server.ts wiring.
  */
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { env, SELF } from 'cloudflare:test';
 import { checkRateLimit, rateLimitResponse } from '../src/lib/middleware/rate-limit';
 import type { RateLimitResult } from '../src/lib/middleware/rate-limit';
@@ -19,6 +19,14 @@ declare module 'cloudflare:test' {
 		NANDA_REGISTRY_URL: string;
 	}
 }
+
+// Keep each request burst in one fixed window, including SELF.fetch calls.
+// Leave workerd timers and KV expiration running normally.
+const windowStart = Date.UTC(2026, 0, 1);
+beforeEach(() => {
+	const clock = vi.spyOn(Date, 'now').mockReturnValue(windowStart);
+	return () => clock.mockRestore();
+});
 
 /** Flush all KV keys matching the rate-limit prefix */
 async function clearRateLimitKeys() {
@@ -132,6 +140,23 @@ describe('checkRateLimit — unit', () => {
 		expect(blocked.allowed).toBe(false);
 		expect(blocked.remaining).toBe(0);
 		expect(blocked.retryAfterSec).toBeGreaterThanOrEqual(1);
+	});
+
+	it('opens a fresh bucket at the exact minute boundary', async () => {
+		const req = buildRequest('/register', 'POST', '10.99.2.2');
+		vi.mocked(Date.now).mockReturnValue(windowStart + 59999);
+		for (let i = 0; i < 10; i++) {
+			expect((await checkRateLimit(env.NANDA_NODE_CACHE, req)).allowed).toBe(true);
+		}
+		expect(await checkRateLimit(env.NANDA_NODE_CACHE, req)).toMatchObject({
+			allowed: false,
+			retryAfterSec: 1
+		});
+		vi.mocked(Date.now).mockReturnValue(windowStart + 60000);
+		expect(await checkRateLimit(env.NANDA_NODE_CACHE, req)).toMatchObject({
+			allowed: true,
+			remaining: 9
+		});
 	});
 
 	it('isolates rate limits per client IP', async () => {

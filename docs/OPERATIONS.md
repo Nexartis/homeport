@@ -174,3 +174,30 @@ Check deep health, key continuity, empty and populated searches, private
 lookup refusal and the effect of withdrawal before enabling the relevant
 operations. Roll back the route first if a check fails. A switch to the full
 node requires separate acceptance of its additional routes and permissions.
+
+## Private KYM publication and withdrawal
+
+The optional service in `deployment/projection-worker.mjs` exposes only the
+named `KymProjection` RPC entrypoint. Keep the discovery Worker on its own
+entry file. The service has no public fetch handler. Do not attach domains,
+routes, previews, scheduled jobs or federation privileges. Only a trusted KYM
+application in the same environment may be bound to this capability. The
+owner digest is a correlation value. It does not authenticate a caller.
+
+For a separately approved activation, apply migration 0009 to that node's
+D1 database and confirm the live public identity matches the node signer.
+Use the matching `ENVIRONMENT`, `NANDA_REGISTRY_URL`, D1 and node key
+bindings. Bundle with the project's `$lib` alias pointing to `src/lib`.
+Keep the KYM binding absent until an isolated round trip passes. Disable
+the caller first for rollback and preserve the receipt table and private
+registrations. Confirm no pending withdrawal is lost on recovery.
+
+The trusted caller selects one owner-approved immutable card revision.
+Homeport creates the versioned discovery address and links the public
+card revision. A withdrawal hides that address and records a permanent
+withdrawal for the revision, including when delivery is out of order.
+It preserves the registration's signature and the KYM source card. Reindex
+can reconstruct a missing active address. It cannot reclaim an older
+registration, change an existing visibility decision or undo a withdrawal.
+An error is never an acknowledgement. Reconcile failed attempts with the
+original event and receipt before retrying.
