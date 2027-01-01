@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
-	import { dev } from '$app/environment';
+	import { dev } from '$app/env';
 	import 'swagger-ui-dist/swagger-ui.css';
 
 	let containerElement: HTMLElement | undefined;

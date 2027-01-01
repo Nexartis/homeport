@@ -3,9 +3,10 @@
  */
 import type { PageServerLoad } from './$types';
 import { getKeyStatus, areKeysInitialized } from '$lib/services/key-management';
+import { getEnv } from '$lib/server/env';
 
 export const load: PageServerLoad = async ({ platform }) => {
-	const kv = platform?.env?.NANDA_NODE_CACHE;
+	const kv = getEnv(platform)?.NANDA_NODE_CACHE;
 	if (!kv) {
 		return { keys: [], kvAvailable: false };
 	}

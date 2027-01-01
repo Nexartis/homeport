@@ -14,6 +14,7 @@ import type { SecretKeyName } from '$lib/utils/node-secrets';
 import { SECRET_KEYS } from '$lib/utils/node-secrets';
 import { getActor, rejectApiKeyAuth, requireAdminRole } from '$lib/server/auth-lanes';
 import { createLogger } from '$lib/utils/logger';
+import { getEnv } from '$lib/server/env';
 
 const log = createLogger(undefined, 'api-admin-keys');
 
@@ -21,7 +22,7 @@ export const GET: RequestHandler = async ({ platform, locals }) => {
 	const actor = getActor(locals);
 	rejectApiKeyAuth(actor, { log, fn: 'GET' });
 	requireAdminRole(actor, { log, fn: 'GET' });
-	const kv = platform?.env?.NANDA_NODE_CACHE;
+	const kv = getEnv(platform)?.NANDA_NODE_CACHE;
 	if (!kv) {
 		return json({ error: 'KV namespace not available' }, { status: 503 });
 	}
@@ -41,7 +42,7 @@ export const POST: RequestHandler = async ({ request, platform, locals }) => {
 	const actor = getActor(locals);
 	rejectApiKeyAuth(actor, { log, fn: 'POST' });
 	requireAdminRole(actor, { log, fn: 'POST' });
-	const kv = platform?.env?.NANDA_NODE_CACHE;
+	const kv = getEnv(platform)?.NANDA_NODE_CACHE;
 	if (!kv) {
 		return json({ error: 'KV namespace not available' }, { status: 503 });
 	}
@@ -76,7 +77,7 @@ export const PATCH: RequestHandler = async ({ request, platform, locals }) => {
 	const actor = getActor(locals);
 	rejectApiKeyAuth(actor, { log, fn: 'PATCH' });
 	requireAdminRole(actor, { log, fn: 'PATCH' });
-	const kv = platform?.env?.NANDA_NODE_CACHE;
+	const kv = getEnv(platform)?.NANDA_NODE_CACHE;
 	if (!kv) {
 		return json({ error: 'KV namespace not available' }, { status: 503 });
 	}

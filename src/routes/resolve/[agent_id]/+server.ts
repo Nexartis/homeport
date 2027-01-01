@@ -29,9 +29,10 @@ import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { createDbClient } from '$lib/db/client';
 import { LeanIndexService } from '$lib/services/lean-index';
+import { getEnv } from '$lib/server/env';
 
 export const GET: RequestHandler = async ({ params, platform }) => {
-	const env = platform!.env;
+	const env = getEnv(platform);
 	const db = createDbClient(env.DB);
 	const agentId = decodeURIComponent(params.agent_id);
 

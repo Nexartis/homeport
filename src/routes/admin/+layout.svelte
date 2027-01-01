@@ -5,7 +5,7 @@
 	import CommandPalette from '$lib/components/admin/CommandPalette.svelte';
 	import { adminNavItems, getGroupedNavItems, isActiveRoute } from '$lib/config/nav';
 	import type { AdminStats } from './+layout.server';
-	import { browser } from '$app/environment';
+	import { browser } from '$app/env';
 
 	const {
 		data,

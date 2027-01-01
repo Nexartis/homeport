@@ -47,15 +47,16 @@ import { PeerAuthError } from '$lib/services/federation/peer-auth';
 import type { GossipMessage } from '$lib/types/federation-v2';
 import { importSigningKey } from '$lib/crypto/sign-agent';
 import { createLogger } from '$lib/utils/logger';
+import { getEnv } from '$lib/server/env';
 
 const log = createLogger(undefined, 'gossip-route');
 
 export const POST: RequestHandler = async ({ request, platform }) => {
-	if (!platform?.env?.DB) {
+	if (!getEnv(platform)?.DB) {
 		return json({ error: 'Database binding unavailable' }, { status: 503 });
 	}
 
-	const env = platform.env;
+	const env = getEnv(platform);
 	const db = createDbClient(env.DB);
 
 	let message: GossipMessage;

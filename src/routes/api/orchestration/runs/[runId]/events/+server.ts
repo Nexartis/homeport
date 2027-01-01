@@ -44,6 +44,7 @@ import { getWorkflowRunById, getWorkflowById } from '$lib/db/repositories';
 import { safeJsonParse } from '$lib/utils/safe-json';
 import { createLogger } from '$lib/utils/logger';
 import { getActor, requireAuthenticated, requireResourceOwner } from '$lib/server/auth-lanes';
+import { getEnv } from '$lib/server/env';
 
 const log = createLogger(undefined, 'api-orchestration-events');
 
@@ -52,7 +53,7 @@ const log = createLogger(undefined, 'api-orchestration-events');
  * a text/event-stream response with real-time workflow step events.
  */
 export const GET: RequestHandler = async ({ params, url, platform, locals }) => {
-	if (!platform?.env?.DB) {
+	if (!getEnv(platform)?.DB) {
 		return json({ error: 'Database binding unavailable' }, { status: 503 });
 	}
 
@@ -65,7 +66,7 @@ export const GET: RequestHandler = async ({ params, url, platform, locals }) => 
 	}
 
 	try {
-		const db = createDbClient(platform.env.DB);
+		const db = createDbClient(getEnv(platform).DB);
 
 		const run = await getWorkflowRunById(db, runId);
 		if (!run) {
@@ -104,7 +105,7 @@ export const GET: RequestHandler = async ({ params, url, platform, locals }) => 
  * POST — Returns historical event log for a run (non-streaming).
  */
 export const POST: RequestHandler = async ({ params, request, platform, locals }) => {
-	if (!platform?.env?.DB) {
+	if (!getEnv(platform)?.DB) {
 		return json({ error: 'Database binding unavailable' }, { status: 503 });
 	}
 
@@ -124,7 +125,7 @@ export const POST: RequestHandler = async ({ params, request, platform, locals }
 	}
 
 	try {
-		const db = createDbClient(platform.env.DB);
+		const db = createDbClient(getEnv(platform).DB);
 
 		const run = await getWorkflowRunById(db, runId);
 		if (!run) {

@@ -39,11 +39,12 @@ import { nanoid } from 'nanoid';
 import { parseJsonBody, requireDb } from '$lib/utils/request-helpers';
 import { createLogger } from '$lib/utils/logger';
 import { getActor, requireAuthenticated, requireAdminRole } from '$lib/server/auth-lanes';
+import { getEnv } from '$lib/server/env';
 
 const log = createLogger(undefined, 'api-orchestration-patterns');
 
 export const GET: RequestHandler = async ({ url, platform, locals }) => {
-	const dbErr = requireDb(platform?.env as Record<string, unknown> | undefined);
+	const dbErr = requireDb(getEnv(platform) as unknown as Record<string, unknown> | undefined);
 	if (dbErr) return dbErr;
 
 	const actor = getActor(locals);
@@ -53,7 +54,7 @@ export const GET: RequestHandler = async ({ url, platform, locals }) => {
 	const builtinOnly = url.searchParams.get('builtin') === 'true';
 
 	try {
-		const db = createDbClient(platform!.env.DB);
+		const db = createDbClient(getEnv(platform).DB);
 
 		// Seed builtins on first access (idempotent)
 		await seedBuiltinTemplates(db);
@@ -84,7 +85,7 @@ export const GET: RequestHandler = async ({ url, platform, locals }) => {
 };
 
 export const POST: RequestHandler = async ({ request, platform, locals }) => {
-	const dbErr = requireDb(platform?.env as Record<string, unknown> | undefined);
+	const dbErr = requireDb(getEnv(platform) as unknown as Record<string, unknown> | undefined);
 	if (dbErr) return dbErr;
 
 	// Patterns are a globally-shared catalog; only admins may extend it.
@@ -118,7 +119,7 @@ export const POST: RequestHandler = async ({ request, platform, locals }) => {
 	}
 
 	try {
-		const db = createDbClient(platform!.env.DB);
+		const db = createDbClient(getEnv(platform).DB);
 
 		const pattern = await createPattern(db, {
 			id: nanoid(),

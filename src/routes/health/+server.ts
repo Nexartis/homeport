@@ -32,6 +32,7 @@ import { KV_SECRET_PREFIX } from '$lib/utils/resolve-secret';
 import { SECRET_KEYS } from '$lib/utils/node-secrets';
 import { inArray, sql } from 'drizzle-orm';
 import { DISCOVERABLE_VISIBILITIES } from '$lib/types/agent-visibility';
+import { getEnv } from '$lib/server/env';
 
 const log = createLogger(undefined, 'health');
 
@@ -143,7 +144,7 @@ async function probeSecretBinding(
 }
 
 export const GET: RequestHandler = async ({ platform, url }) => {
-	const env = platform!.env;
+	const env = getEnv(platform);
 	const deepProbe = url.searchParams.get('probe') === 'secrets';
 
 	// --- DB connectivity check + agent count ---

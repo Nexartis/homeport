@@ -11,7 +11,7 @@
 		BookOpen
 	} from 'lucide-svelte';
 	import { fade, fly } from 'svelte/transition';
-	import { browser } from '$app/environment';
+	import { browser } from '$app/env';
 	import QuiltTopology from '$lib/components/QuiltTopology.svelte';
 </script>
 

@@ -14,7 +14,7 @@
  *               (for complex multi-step middleware pipelines)
  */
 
-import type { Handle } from '@sveltejs/kit';
+import type { Handle } from '@sveltejs/kit/hooks';
 import type { Cookies } from '@sveltejs/kit';
 import {
 	createSentinelHandle,
@@ -32,13 +32,17 @@ import { createJwksVerifier, isTokenExpired, type DecodedToken } from '@nexartis
 import type { UserLocals } from '@nexartis/sentinel-sdk/core';
 
 import { createSentinelFromPlatform } from './client';
+import { getEnv } from '$lib/server/env';
 
-function resolveJwksUrl(platform: { env?: Record<string, unknown> } | undefined): string | null {
-	const explicit = platform?.env?.SENTINEL_JWKS_URL;
+type PlatformLike = { env?: App.Env | Record<string, unknown> } | undefined;
+
+function resolveJwksUrl(platform: PlatformLike): string | null {
+	const env = getEnv(platform) as unknown as Record<string, unknown> | undefined;
+	const explicit = env?.SENTINEL_JWKS_URL;
 	if (typeof explicit === 'string' && explicit.trim().length > 0) {
 		return explicit.trim();
 	}
-	const rawApiUrl = platform?.env?.SENTINEL_API_URL;
+	const rawApiUrl = env?.SENTINEL_API_URL;
 	if (typeof rawApiUrl !== 'string' || rawApiUrl.trim().length === 0) {
 		return null;
 	}
@@ -51,7 +55,7 @@ function resolveJwksUrl(platform: { env?: Record<string, unknown> } | undefined)
 
 async function verifySessionToken(
 	accessToken: string,
-	platform: { env?: Record<string, unknown> } | undefined,
+	platform: PlatformLike,
 	fetchFn: typeof globalThis.fetch
 ): Promise<DecodedToken | null> {
 	const jwksUrl = resolveJwksUrl(platform);
@@ -111,11 +115,16 @@ export type { SentinelHandleOptions, SentinelLocals, AuthHandlerOptions };
 async function tryRefreshToken(
 	cookies: Cookies,
 	refreshToken: string,
-	platform: { env?: Record<string, unknown> } | undefined,
-	fetchFn: typeof globalThis.fetch
+	platform: PlatformLike,
+	fetchFn: typeof globalThis.fetch,
+	baseUrl?: string
 ): Promise<UserLocals | null> {
 	try {
-		const client = createSentinelFromPlatform(platform, undefined, fetchFn);
+		const client = createSentinelFromPlatform(
+			platform,
+			baseUrl ? { baseUrl } : undefined,
+			fetchFn
+		);
 		const refreshResult = await client.refreshToken(refreshToken);
 
 		if ((refreshResult.code === 0 || refreshResult.success) && refreshResult.access_token) {
@@ -162,8 +171,9 @@ async function tryRefreshToken(
  */
 export async function validateSessionFromCookies(
 	cookies: Cookies,
-	platform: { env?: Record<string, unknown> } | undefined,
-	fetchFn: typeof globalThis.fetch
+	platform: PlatformLike,
+	fetchFn: typeof globalThis.fetch,
+	baseUrl?: string
 ): Promise<UserLocals | null> {
 	const session = getSessionCookies(cookies);
 
@@ -177,7 +187,7 @@ export async function validateSessionFromCookies(
 
 	// Path 2: Access token expired, invalid, or missing, but refresh token exists.
 	if (session.refreshToken) {
-		return tryRefreshToken(cookies, session.refreshToken, platform, fetchFn);
+		return tryRefreshToken(cookies, session.refreshToken, platform, fetchFn, baseUrl);
 	}
 
 	return null;
@@ -211,7 +221,10 @@ export function createAuthHandle(options?: SentinelHandleOptions): Handle {
 		// layer — it reflects the actual routed domain, not a raw client header,
 		// so host/protocol spoofing is not a concern here. CF terminates TLS and
 		// sets the URL based on the DNS/route configuration, not raw Host headers.
-		if (input.event.platform?.env && input.event.request) {
+		const resolvedEnv = getEnv(input.event.platform);
+		let effectiveEnv: App.Env | undefined = resolvedEnv;
+
+		if (resolvedEnv && input.event.request) {
 			try {
 				const url = new URL(input.event.request.url);
 				// Loopback detection for local dev (SvelteKit dev server, Wrangler, etc.)
@@ -238,23 +251,34 @@ export function createAuthHandle(options?: SentinelHandleOptions): Handle {
 				const host = url.hostname.includes(':') ? `[${url.hostname}]` : url.hostname;
 				const portSuffix = url.port ? `:${url.port}` : '';
 				const baseUrl = `${protocol}//${host}${portSuffix}`;
-				// Override if empty or set to a known placeholder / dev value
-				const currentBase = input.event.platform.env.VITE_BASE_URL;
+				// Override if empty or set to a known placeholder / dev value without mutating env
+				const currentBase = resolvedEnv.VITE_BASE_URL;
 				const isPlaceholder =
 					!currentBase ||
 					currentBase.includes('placeholder') ||
 					currentBase.includes('localhost') ||
 					currentBase === 'https://';
+				const resolvedBaseUrl = isPlaceholder ? baseUrl : currentBase;
+				input.event.locals.baseUrl = resolvedBaseUrl;
 				if (isPlaceholder) {
-					input.event.platform.env.VITE_BASE_URL = baseUrl;
+					effectiveEnv = { ...resolvedEnv, VITE_BASE_URL: resolvedBaseUrl };
 				}
 			} catch (e) {
-				// Env may be non-writable in some runtimes; proceed without override
 				console.debug(
 					'[sentinel] Runtime URL detection skipped:',
 					e instanceof Error ? e.message : String(e)
 				);
 			}
+		}
+
+		if (effectiveEnv) {
+			return innerHandle({
+				...input,
+				event: {
+					...input.event,
+					platform: { ...input.event.platform, env: effectiveEnv }
+				}
+			});
 		}
 
 		return innerHandle(input);

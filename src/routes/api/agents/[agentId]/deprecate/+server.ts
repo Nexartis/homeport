@@ -36,11 +36,12 @@ import { createDbClient } from '$lib/db/client';
 import { deprecateAgent } from '$lib/services/deprecation/service';
 import { createLogger } from '$lib/utils/logger';
 import { requireCronAuth } from '$lib/middleware/auth-guards';
+import { getEnv } from '$lib/server/env';
 
 const log = createLogger(undefined, 'api-deprecate');
 
 export const POST: RequestHandler = async ({ request, platform, params }) => {
-	const env = platform?.env;
+	const env = getEnv(platform);
 
 	// Auth
 	const denied = await requireCronAuth(request, platform);

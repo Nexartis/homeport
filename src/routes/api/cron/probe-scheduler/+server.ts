@@ -42,6 +42,7 @@ import { runScheduledProbes } from '$lib/services/observer/service';
 import { createDbClient } from '$lib/db/client';
 import { createLogger } from '$lib/utils/logger';
 import { requireCronAuth } from '$lib/middleware/auth-guards';
+import { getEnv } from '$lib/server/env';
 
 const log = createLogger(undefined, 'cron-probe-scheduler');
 
@@ -50,7 +51,7 @@ export const POST: RequestHandler = async ({ request, platform }) => {
 	const denied = await requireCronAuth(request, platform);
 	if (denied) return denied;
 
-	const env = platform?.env;
+	const env = getEnv(platform);
 	if (!env?.DB) {
 		return json({ error: 'Database not available' }, { status: 500 });
 	}

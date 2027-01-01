@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Nexartis, LLC
 // SPDX-License-Identifier: Apache-2.0
 
-import homeport from '../.svelte-kit/cloudflare/_worker.js';
+import homeport from '../.cloudflare/output/v1/workers/default/bundle/index.js';
 import { serveDiscovery } from './discovery.ts';
 
 // Deliberately export fetch only. A discovery deployment must never inherit

@@ -15,6 +15,7 @@ import { createDbClient } from '$lib/db/client';
 import { isYanezEnabled, mintChallenge } from '$lib/services/yanez';
 import { getActor, requireAdminRole } from '$lib/server/auth-lanes';
 import { createLogger } from '$lib/utils/logger';
+import { getEnv } from '$lib/server/env';
 
 const log = createLogger(undefined, 'api-yanez-challenge');
 
@@ -22,7 +23,7 @@ export const POST: RequestHandler = async ({ request, platform, locals }) => {
 	const actor = getActor(locals);
 	requireAdminRole(actor, { log, fn: 'POST' });
 
-	const env = platform?.env;
+	const env = getEnv(platform);
 	if (!env?.DB) return json({ error: 'Database not available' }, { status: 503 });
 	const db = createDbClient(env.DB);
 	if (!(await isYanezEnabled(db))) {
@@ -45,7 +46,8 @@ export const POST: RequestHandler = async ({ request, platform, locals }) => {
 	const body = bodyRaw as { subject?: unknown; message?: unknown; ttlSec?: unknown };
 
 	try {
-		const result = await mintChallenge(db, env, {
+		const effectiveEnv = locals.baseUrl ? { ...env, VITE_BASE_URL: locals.baseUrl } : env;
+		const result = await mintChallenge(db, effectiveEnv, {
 			subject: typeof body.subject === 'string' ? body.subject : undefined,
 			message: typeof body.message === 'string' ? body.message : undefined,
 			ttlSec: typeof body.ttlSec === 'number' ? body.ttlSec : undefined

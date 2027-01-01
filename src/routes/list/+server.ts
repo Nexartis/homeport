@@ -16,9 +16,10 @@ import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { listAgents } from '$lib/services/registry';
 import { createDbClient } from '$lib/db/client';
+import { getEnv } from '$lib/server/env';
 
 export const GET: RequestHandler = async ({ platform }) => {
-	const db = createDbClient(platform!.env.DB);
+	const db = createDbClient(getEnv(platform).DB);
 	const result = await listAgents(db);
 	return json(result);
 };

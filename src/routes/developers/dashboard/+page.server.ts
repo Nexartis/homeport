@@ -9,6 +9,7 @@ import { redirect } from '@sveltejs/kit';
 import { createDbClient } from '$lib/db/client';
 import { listDevApiKeys } from '$lib/db/repositories';
 import { createLogger } from '$lib/utils/logger';
+import { getEnv } from '$lib/server/env';
 
 const log = createLogger(undefined, 'developer-dashboard');
 
@@ -17,7 +18,7 @@ export const load: PageServerLoad = async ({ locals, platform, url }) => {
 		throw redirect(302, `/auth?redirect=${encodeURIComponent(url.pathname)}`);
 	}
 
-	const d1 = platform?.env?.DB;
+	const d1 = getEnv(platform)?.DB;
 	if (!d1) {
 		return { keys: [], user: locals.user };
 	}

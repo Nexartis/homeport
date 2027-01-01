@@ -47,6 +47,7 @@ import { createDbClient } from '$lib/db/client';
 import { createLogger } from '$lib/utils/logger';
 import { requireCronAuth } from '$lib/middleware/auth-guards';
 import { createVersion, listVersions } from '$lib/services/versioning/service';
+import { getEnv } from '$lib/server/env';
 
 const log = createLogger(undefined, 'api-agent-versions');
 
@@ -55,7 +56,7 @@ export const GET: RequestHandler = async ({ request, params, platform }) => {
 	const authErr = await requireCronAuth(request, platform);
 	if (authErr) return authErr;
 
-	const d1 = platform?.env?.DB;
+	const d1 = getEnv(platform)?.DB;
 	if (!d1) {
 		return json({ error: 'Database not available' }, { status: 500 });
 	}
@@ -80,7 +81,7 @@ export const POST: RequestHandler = async ({ request, params, platform }) => {
 	const authErr = await requireCronAuth(request, platform);
 	if (authErr) return authErr;
 
-	const d1 = platform?.env?.DB;
+	const d1 = getEnv(platform)?.DB;
 	if (!d1) {
 		return json({ error: 'Database not available' }, { status: 500 });
 	}

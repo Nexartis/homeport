@@ -43,6 +43,7 @@ import { scanAllAgents } from '$lib/services/compliance/scanner';
 import { createDbClient } from '$lib/db/client';
 import { createLogger } from '$lib/utils/logger';
 import { requireCronAuth } from '$lib/middleware/auth-guards';
+import { getEnv } from '$lib/server/env';
 
 const log = createLogger(undefined, 'cron-compliance-scan');
 
@@ -51,7 +52,7 @@ export const POST: RequestHandler = async ({ request, platform }) => {
 	const denied = await requireCronAuth(request, platform);
 	if (denied) return denied;
 
-	const d1 = platform?.env?.DB;
+	const d1 = getEnv(platform)?.DB;
 	if (!d1) {
 		return json({ error: 'Database not available' }, { status: 500 });
 	}

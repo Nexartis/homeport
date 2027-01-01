@@ -48,6 +48,7 @@ import { eq } from 'drizzle-orm';
 import { parseJsonBody, requireDb } from '$lib/utils/request-helpers';
 import { createLogger } from '$lib/utils/logger';
 import { getActor, requireAuthenticated, requireResourceOwner } from '$lib/server/auth-lanes';
+import { getEnv } from '$lib/server/env';
 
 /** Default session TTL: 30 minutes */
 const SESSION_TTL_SEC = 30 * 60;
@@ -58,10 +59,10 @@ function actorOwnerId(actor: Exclude<ReturnType<typeof getActor>, { kind: 'anony
 }
 
 export const POST: RequestHandler = async ({ request, platform, locals }) => {
-	const dbErr = requireDb(platform?.env as Record<string, unknown> | undefined);
+	const dbErr = requireDb(getEnv(platform) as unknown as Record<string, unknown> | undefined);
 	if (dbErr) return dbErr;
 
-	const env = platform!.env;
+	const env = getEnv(platform);
 	const log = createLogger(env, 'api-ucp');
 	const db = createDbClient(env.DB);
 
@@ -147,10 +148,10 @@ export const POST: RequestHandler = async ({ request, platform, locals }) => {
 };
 
 export const GET: RequestHandler = async ({ url, platform, locals }) => {
-	const dbErr = requireDb(platform?.env as Record<string, unknown> | undefined);
+	const dbErr = requireDb(getEnv(platform) as unknown as Record<string, unknown> | undefined);
 	if (dbErr) return dbErr;
 
-	const env = platform!.env;
+	const env = getEnv(platform);
 	const log = createLogger(env, 'ucp-checkout');
 	const db = createDbClient(env.DB);
 

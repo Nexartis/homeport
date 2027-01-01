@@ -10,6 +10,7 @@ import { createDbClient } from '$lib/db/client';
 import { SwitchboardService } from '$lib/services/switchboard';
 import { getActor, requireAuthenticated } from '$lib/server/auth-lanes';
 import { createLogger } from '$lib/utils/logger';
+import { getEnv } from '$lib/server/env';
 
 const log = createLogger(undefined, 'switchboard-adapters');
 
@@ -17,7 +18,7 @@ export const GET: RequestHandler = async ({ params, platform, locals }) => {
 	const actor = getActor(locals);
 	requireAuthenticated(actor, { log, fn: 'GET adapters' });
 
-	const env = platform!.env;
+	const env = getEnv(platform);
 	const db = createDbClient(env.DB);
 	const agentId = params.agent_id;
 

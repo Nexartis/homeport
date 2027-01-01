@@ -50,6 +50,7 @@ import { createDbClient } from '$lib/db/client';
 import { getTrustScoreForAgent, listTrustScores } from '$lib/services/trust/trust-score-api';
 import { getActor, requireAuthenticated } from '$lib/server/auth-lanes';
 import { createLogger } from '$lib/utils/logger';
+import { getEnv } from '$lib/server/env';
 
 const log = createLogger(undefined, 'api-trust-scores');
 
@@ -57,11 +58,11 @@ export const GET: RequestHandler = async ({ url, platform, locals }) => {
 	const actor = getActor(locals);
 	requireAuthenticated(actor, { log, fn: 'GET' });
 
-	if (!platform?.env?.DB) {
+	if (!getEnv(platform)?.DB) {
 		return json({ error: 'Database binding unavailable' }, { status: 503 });
 	}
 
-	const db = createDbClient(platform.env.DB);
+	const db = createDbClient(getEnv(platform).DB);
 	const agentFilter = url.searchParams.get('agent')?.trim() || null;
 
 	try {

@@ -21,11 +21,12 @@ import { createDbClient } from '$lib/db/client';
 import { routeToAgent, type RoutingRequest } from '$lib/services/orchestration';
 import { createLogger } from '$lib/utils/logger';
 import { getActor, requireAuthenticated } from '$lib/server/auth-lanes';
+import { getEnv } from '$lib/server/env';
 
 const log = createLogger(undefined, 'api-orchestration-route');
 
 export const POST: RequestHandler = async ({ request, platform, locals }) => {
-	if (!platform?.env?.DB) {
+	if (!getEnv(platform)?.DB) {
 		return json({ error: 'Database binding unavailable' }, { status: 503 });
 	}
 
@@ -62,7 +63,7 @@ export const POST: RequestHandler = async ({ request, platform, locals }) => {
 	}
 
 	try {
-		const db = createDbClient(platform.env.DB);
+		const db = createDbClient(getEnv(platform).DB);
 
 		const routingReq: RoutingRequest = {
 			sourceAgentId: body.source_agent_id,

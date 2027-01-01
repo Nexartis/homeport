@@ -80,11 +80,12 @@ import {
 	type McpMetadata,
 	type PricingDescriptor
 } from '$lib/types/agent-visibility';
+import { getEnv } from '$lib/server/env';
 
 const log = createLogger(undefined, 'register');
 
 export const POST: RequestHandler = async ({ request, platform, locals }) => {
-	const env = platform!.env;
+	const env = getEnv(platform);
 	const db = createDbClient(env.DB);
 
 	// Soft enforcement: log API key presence for transition period

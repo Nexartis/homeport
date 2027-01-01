@@ -28,6 +28,7 @@ import { requireCronAuth } from '$lib/middleware/auth-guards';
 import { syncAllExternalRegistries } from '$lib/services/external-registry/bridge';
 import { importSigningKey } from '$lib/crypto/sign-agent';
 import { createLogger } from '$lib/utils/logger';
+import { getEnv } from '$lib/server/env';
 
 const log = createLogger(undefined, 'cron-external-registry-sync');
 
@@ -35,13 +36,13 @@ export const POST: RequestHandler = async ({ request, platform }) => {
 	const denied = await requireCronAuth(request, platform);
 	if (denied) return denied;
 
-	if (!platform?.env?.DB) {
+	if (!getEnv(platform)?.DB) {
 		return json({ error: 'Database binding unavailable' }, { status: 503 });
 	}
 
 	try {
-		const db = createDbClient(platform.env.DB);
-		const signingKey = await importSigningKey(platform.env);
+		const db = createDbClient(getEnv(platform).DB);
+		const signingKey = await importSigningKey(getEnv(platform));
 		const results = await syncAllExternalRegistries(db, signingKey);
 
 		const summary = {

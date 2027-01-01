@@ -4,6 +4,7 @@ import { createDbClient } from '$lib/db/client';
 import { getSettings } from '$lib/services/node-settings';
 import { verifyWelcomeAck } from '$lib/server/welcome-ack';
 import type { NodeSettingsRecord } from '$lib/db/schema';
+import { getEnv } from '$lib/server/env';
 
 // Defaults used when the DB binding is unavailable (pre-migration / preview).
 const DEFAULT_SETTINGS: Pick<
@@ -28,7 +29,7 @@ const DEFAULT_SETTINGS: Pick<
 };
 
 export const load: LayoutServerLoad = async ({ platform, locals, cookies }) => {
-	const env = platform!.env;
+	const env = getEnv(platform);
 
 	// Read settings + welcome_ack in parallel — fall back silently when DB
 	// binding is missing (keeps public rendering alive in preview/pre-boot).

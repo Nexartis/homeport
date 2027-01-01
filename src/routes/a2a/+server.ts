@@ -45,6 +45,7 @@ import {
 	DelegationGrantError
 } from '$lib/server/delegation-grants';
 import { extractClientIp } from '$lib/server/audit-helpers';
+import { getEnv } from '$lib/server/env';
 
 // Actions handled server-side in this route rather than in `$lib/services/a2a`.
 // The a2a service dispatcher is a frozen module (service-layer boundary); the
@@ -84,7 +85,7 @@ function rpcError(message: string, code: number, id: string | number | undefined
 
 export const POST: RequestHandler = async (event) => {
 	const { request, platform, locals } = event;
-	const env = platform!.env as import('$lib/types').Env;
+	const env = getEnv(platform) as import('$lib/types').Env;
 
 	// Only the custom message/send binding can dispatch text actions.
 	const raw = await request.text();

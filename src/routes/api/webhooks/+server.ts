@@ -64,6 +64,7 @@ import { listWebhookSubscriptions } from '$lib/db/repositories/webhooks';
 import { createLogger } from '$lib/utils/logger';
 import { getActor, requireAuthenticated, type AuthActor } from '$lib/server/auth-lanes';
 import { isAdmin } from '$lib/server/roles';
+import { getEnv } from '$lib/server/env';
 
 const log = createLogger(undefined, 'api-webhooks');
 
@@ -85,7 +86,7 @@ export const GET: RequestHandler = async ({ platform, locals }) => {
 	const actor = getActor(locals);
 	requireAuthenticated(actor, { log, fn: 'GET' });
 
-	if (!platform?.env?.DB) {
+	if (!getEnv(platform)?.DB) {
 		return json({ error: 'Database binding unavailable' }, { status: 503 });
 	}
 
@@ -100,7 +101,7 @@ export const GET: RequestHandler = async ({ platform, locals }) => {
 	}
 
 	try {
-		const db = createDbClient(platform.env.DB);
+		const db = createDbClient(getEnv(platform).DB);
 		// Admin sessions see every subscription (plan §5 GAMMA); all other
 		// actors are scoped to their own owner id.
 		const subscriptions = adminSession
@@ -123,7 +124,7 @@ export const POST: RequestHandler = async ({ request, platform, locals }) => {
 	const actor = getActor(locals);
 	requireAuthenticated(actor, { log, fn: 'POST' });
 
-	if (!platform?.env?.DB) {
+	if (!getEnv(platform)?.DB) {
 		return json({ error: 'Database binding unavailable' }, { status: 503 });
 	}
 
@@ -160,7 +161,7 @@ export const POST: RequestHandler = async ({ request, platform, locals }) => {
 	}
 
 	try {
-		const db = createDbClient(platform.env.DB);
+		const db = createDbClient(getEnv(platform).DB);
 		const result = await createSubscription(db, {
 			callbackUrl: body.callback_url,
 			events: body.events,

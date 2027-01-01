@@ -51,6 +51,7 @@ import { validatePeerUrl } from '$lib/services/federation';
 import { resolveSecret } from '$lib/utils/resolve-secret';
 import { kvFallback, resolvePublicKey, SECRET_KEYS } from '$lib/utils/node-secrets';
 import { createLogger } from '$lib/utils/logger';
+import { getEnv } from '$lib/server/env';
 
 const log = createLogger(undefined, 'federation-join');
 
@@ -58,7 +59,7 @@ export const POST: RequestHandler = async ({ request, platform }) => {
 	const denied = await requireFederationAdmin(request, platform);
 	if (denied) return denied;
 
-	const env = platform!.env;
+	const env = getEnv(platform);
 	const db = createDbClient(env.DB);
 	const peerService = new PeerService(db);
 

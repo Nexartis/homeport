@@ -12,13 +12,14 @@ import { and, asc, count, eq, lte, inArray, sql } from 'drizzle-orm';
 import { createLogger } from '$lib/utils/logger';
 import { tombstoneAgent } from '$lib/services/deprecation/service';
 import { fail } from '@sveltejs/kit';
+import { getEnv } from '$lib/server/env';
 
 const log = createLogger(undefined, 'admin-deprecation');
 
 const LIFECYCLE_STATUSES = ['deprecated', 'tombstoned'] as const;
 
 export const load: PageServerLoad = async ({ platform }) => {
-	const d1 = platform?.env?.DB;
+	const d1 = getEnv(platform)?.DB;
 	if (!d1) return { items: [], stats: null };
 
 	const db = createDbClient(d1);
@@ -72,7 +73,7 @@ export const load: PageServerLoad = async ({ platform }) => {
 
 export const actions: Actions = {
 	tombstone: async ({ request, platform }) => {
-		const d1 = platform?.env?.DB;
+		const d1 = getEnv(platform)?.DB;
 		if (!d1) return fail(500, { error: 'Database not available' });
 
 		const formData = await request.formData();

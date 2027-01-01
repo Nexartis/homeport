@@ -8,11 +8,12 @@ import { createDbClient } from '$lib/db/client';
 import { auditIntents, auditSettlements, auditReconciliations, auditWallets } from '$lib/db/schema';
 import { desc, count, sum, eq, sql } from 'drizzle-orm';
 import { createLogger } from '$lib/utils/logger';
+import { getEnv } from '$lib/server/env';
 
 const log = createLogger(undefined, 'admin-auditor');
 
 export const load: PageServerLoad = async ({ platform, url }) => {
-	const d1 = platform?.env?.DB;
+	const d1 = getEnv(platform)?.DB;
 	const empty = {
 		intents: [],
 		settlements: [],

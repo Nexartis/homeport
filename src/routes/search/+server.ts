@@ -53,9 +53,10 @@ import { createDbClient } from '$lib/db/client';
 import type { SafeSearchQuery } from '$lib/types/safesearch';
 import { protocolAdapters } from '$lib/db/schema';
 import { eq } from 'drizzle-orm';
+import { getEnv } from '$lib/server/env';
 
 export const GET: RequestHandler = async ({ url, platform }) => {
-	const db = createDbClient(platform!.env.DB);
+	const db = createDbClient(getEnv(platform).DB);
 	const q = url.searchParams.get('q') ?? undefined;
 	const caps = url.searchParams.get('capabilities')?.split(',').filter(Boolean);
 	const tags = url.searchParams.get('tags')?.split(',').filter(Boolean);

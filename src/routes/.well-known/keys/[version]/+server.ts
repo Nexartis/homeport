@@ -22,9 +22,10 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { resolvePublicKey } from '$lib/utils/node-secrets';
+import { getEnv } from '$lib/server/env';
 
 export const GET: RequestHandler = async ({ params, platform }) => {
-	const env = platform!.env;
+	const env = getEnv(platform);
 
 	// Parse version from the dynamic segment (e.g. "ed25519-v1" → 1)
 	const match = params.version.match(/^ed25519-v(\d+)$/);

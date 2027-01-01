@@ -5,9 +5,10 @@ import { auditWallets, auditSettlements } from '$lib/db/schema';
 import { desc, gt } from 'drizzle-orm';
 import { getActiveCurrencies } from '$lib/services/payment/currencies';
 import { getExchangeRate } from '$lib/services/payment/exchange-rates';
+import { getEnv } from '$lib/server/env';
 
 export const load: PageServerLoad = async ({ platform }) => {
-	const env = platform!.env as unknown as Env;
+	const env = getEnv(platform) as unknown as Env;
 	const db = createDbClient(env.DB);
 
 	const currencies = getActiveCurrencies();

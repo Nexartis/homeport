@@ -37,6 +37,7 @@ import type { RequestHandler } from './$types';
 import { updateAgentStatus } from '$lib/services/registry';
 import { createDbClient } from '$lib/db/client';
 import { requireFederationAdmin } from '$lib/middleware/auth-guards';
+import { getEnv } from '$lib/server/env';
 
 export const PUT: RequestHandler = async ({ params, request, platform }) => {
 	// Mutating an agent's status/capabilities is an admin-federation
@@ -46,7 +47,7 @@ export const PUT: RequestHandler = async ({ params, request, platform }) => {
 	if (denied) return denied;
 
 	try {
-		const db = createDbClient(platform!.env.DB);
+		const db = createDbClient(getEnv(platform).DB);
 		const body = (await request.json()) as Record<string, unknown>;
 		const updated = await updateAgentStatus(
 			db,

@@ -20,11 +20,12 @@ import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { OWNER_PREFERENCES_TTL_SECONDS, signOwnerPreferences } from '$lib/server/owner-preferences';
 import { createLogger } from '$lib/utils/logger';
+import { getEnv } from '$lib/server/env';
 
 const log = createLogger(undefined, 'owner-preferences');
 
 export const GET: RequestHandler = async ({ platform }) => {
-	const env = platform?.env;
+	const env = getEnv(platform);
 	if (!env) {
 		return json({ error: 'Runtime env unavailable' }, { status: 503 });
 	}

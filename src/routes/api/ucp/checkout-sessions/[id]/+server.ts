@@ -50,15 +50,16 @@ import { eq } from 'drizzle-orm';
 import { createLogger } from '$lib/utils/logger';
 import { handleUcpPayment } from '$lib/ucp/payment-handler';
 import { getActor, requireAuthenticated, requireResourceOwner } from '$lib/server/auth-lanes';
+import { getEnv } from '$lib/server/env';
 
 export const PATCH: RequestHandler = async ({ params, request, platform, locals }) => {
-	if (!platform?.env?.DB) {
+	if (!getEnv(platform)?.DB) {
 		return json(
 			{ error: 'Service unavailable: platform bindings not configured' },
 			{ status: 503 }
 		);
 	}
-	const env = platform.env;
+	const env = getEnv(platform);
 	const log = createLogger(env, 'ucp-checkout');
 	const db = createDbClient(env.DB);
 	const { id } = params;
@@ -165,13 +166,13 @@ export const PATCH: RequestHandler = async ({ params, request, platform, locals 
 };
 
 export const DELETE: RequestHandler = async ({ params, platform, locals }) => {
-	if (!platform?.env?.DB) {
+	if (!getEnv(platform)?.DB) {
 		return json(
 			{ error: 'Service unavailable: platform bindings not configured' },
 			{ status: 503 }
 		);
 	}
-	const env = platform.env;
+	const env = getEnv(platform);
 	const log = createLogger(env, 'ucp-checkout');
 	const db = createDbClient(env.DB);
 	const { id } = params;

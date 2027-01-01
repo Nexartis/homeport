@@ -43,11 +43,12 @@ import { startWorkflowRun } from '$lib/services/orchestration';
 import { listWorkflowRuns, getWorkflowById } from '$lib/db/repositories';
 import { createLogger } from '$lib/utils/logger';
 import { getActor, requireAuthenticated, requireResourceOwner } from '$lib/server/auth-lanes';
+import { getEnv } from '$lib/server/env';
 
 const log = createLogger(undefined, 'api-orchestration-runs');
 
 export const GET: RequestHandler = async ({ params, url, platform, locals }) => {
-	if (!platform?.env?.DB) {
+	if (!getEnv(platform)?.DB) {
 		return json({ error: 'Database binding unavailable' }, { status: 503 });
 	}
 
@@ -57,7 +58,7 @@ export const GET: RequestHandler = async ({ params, url, platform, locals }) => 
 	const limit = parseInt(url.searchParams.get('limit') ?? '20', 10);
 
 	try {
-		const db = createDbClient(platform.env.DB);
+		const db = createDbClient(getEnv(platform).DB);
 		const workflow = await getWorkflowById(db, params.id);
 		if (!workflow) {
 			return json({ error: 'Workflow not found' }, { status: 404 });
@@ -75,7 +76,7 @@ export const GET: RequestHandler = async ({ params, url, platform, locals }) => 
 };
 
 export const POST: RequestHandler = async ({ params, request, platform, locals }) => {
-	if (!platform?.env?.DB) {
+	if (!getEnv(platform)?.DB) {
 		return json({ error: 'Database binding unavailable' }, { status: 503 });
 	}
 
@@ -90,7 +91,7 @@ export const POST: RequestHandler = async ({ params, request, platform, locals }
 	}
 
 	try {
-		const db = createDbClient(platform.env.DB);
+		const db = createDbClient(getEnv(platform).DB);
 
 		const workflow = await getWorkflowById(db, params.id);
 		if (!workflow) {
