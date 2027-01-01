@@ -106,6 +106,7 @@ import type { ApiKeyTier } from '$lib/db/repositories';
 import { createLogger } from '$lib/utils/logger';
 import { getActor, requireDeveloperSession } from '$lib/server/auth-lanes';
 import { isAdmin } from '$lib/server/roles';
+import { getEnv } from '$lib/server/env';
 
 const log = createLogger(undefined, 'developer-keys');
 
@@ -114,7 +115,7 @@ export const POST: RequestHandler = async ({ locals, request, platform }) => {
 	const actor = getActor(locals);
 	requireDeveloperSession(actor, { log, fn: 'POST' });
 
-	const env = platform!.env;
+	const env = getEnv(platform);
 	const db = createDbClient(env.DB);
 
 	let body: Record<string, unknown>;
@@ -194,7 +195,7 @@ export const GET: RequestHandler = async ({ locals, platform }) => {
 	const actor = getActor(locals);
 	requireDeveloperSession(actor, { log, fn: 'GET' });
 
-	const env = platform!.env;
+	const env = getEnv(platform);
 	const db = createDbClient(env.DB);
 
 	try {

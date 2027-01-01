@@ -66,6 +66,7 @@ import {
 	requireSelfOrAdmin,
 	type AuthActor
 } from '$lib/server/auth-lanes';
+import { getEnv } from '$lib/server/env';
 
 const log = createLogger(undefined, 'api-developer-earnings');
 
@@ -84,12 +85,12 @@ export const GET: RequestHandler = async ({ url, platform, locals }) => {
 	const actor = getActor(locals);
 	requireDeveloperSession(actor, { log, fn: 'GET' });
 
-	if (!platform?.env?.DB) {
+	if (!getEnv(platform)?.DB) {
 		return json({ error: 'Database binding unavailable' }, { status: 503 });
 	}
 
 	const developerId = resolveDeveloperId(actor, url.searchParams.get('developerId'), 'GET');
-	const db = createDbClient(platform.env.DB);
+	const db = createDbClient(getEnv(platform).DB);
 	const view = url.searchParams.get('view');
 
 	try {
@@ -114,7 +115,7 @@ export const POST: RequestHandler = async ({ request, platform, locals }) => {
 	const actor = getActor(locals);
 	requireDeveloperSession(actor, { log, fn: 'POST' });
 
-	if (!platform?.env?.DB) {
+	if (!getEnv(platform)?.DB) {
 		return json({ error: 'Database binding unavailable' }, { status: 503 });
 	}
 
@@ -131,7 +132,7 @@ export const POST: RequestHandler = async ({ request, platform, locals }) => {
 		return json({ error: 'Invalid JSON body' }, { status: 400 });
 	}
 
-	const db = createDbClient(platform.env.DB);
+	const db = createDbClient(getEnv(platform).DB);
 
 	try {
 		switch (body.action) {

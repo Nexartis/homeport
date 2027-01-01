@@ -31,6 +31,7 @@ import { createLogger } from '$lib/utils/logger';
 import { resolveSecret } from '$lib/utils/resolve-secret';
 import { kvFallback, SECRET_KEYS } from '$lib/utils/node-secrets';
 import { importSigningKey } from '$lib/crypto/sign-agent';
+import { getEnv } from '$lib/server/env';
 
 const log = createLogger(undefined, 'cron-gossip');
 
@@ -39,11 +40,11 @@ export const POST: RequestHandler = async ({ request, platform }) => {
 	const denied = await requireCronAuth(request, platform);
 	if (denied) return denied;
 
-	if (!platform?.env?.DB) {
+	if (!getEnv(platform)?.DB) {
 		return json({ error: 'Database binding unavailable' }, { status: 503 });
 	}
 
-	const env = platform.env;
+	const env = getEnv(platform);
 
 	try {
 		const db = createDbClient(env.DB);

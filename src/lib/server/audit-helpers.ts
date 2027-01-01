@@ -4,6 +4,7 @@
  */
 
 import type { RequestEvent } from '@sveltejs/kit';
+import { getEnv } from '$lib/server/env';
 
 export interface AuditContext {
 	actorUserId: string | null;
@@ -40,7 +41,9 @@ export function auditContext(event: RequestEvent): AuditContext {
  * Priority: platform.env.VITE_BASE_URL → request origin.
  */
 export function resolveBaseUrl(event: RequestEvent): string {
-	const envBase = event.platform?.env?.VITE_BASE_URL;
+	const localBase = event.locals?.baseUrl;
+	if (localBase && typeof localBase === 'string') return localBase.replace(/\/+$/, '');
+	const envBase = getEnv(event.platform)?.VITE_BASE_URL;
 	if (envBase && typeof envBase === 'string') return envBase.replace(/\/+$/, '');
 	return new URL(event.request.url).origin;
 }

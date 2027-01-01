@@ -57,6 +57,7 @@ import { getAgentTrends } from '$lib/services/analytics/behavior';
 import { computeTrend, detectAnomalies, formatTrendSummary } from '$lib/services/analytics/trends';
 import { getActor, requireAuthenticated } from '$lib/server/auth-lanes';
 import { createLogger } from '$lib/utils/logger';
+import { getEnv } from '$lib/server/env';
 
 const log = createLogger(undefined, 'api-analytics-behavior');
 
@@ -64,7 +65,7 @@ export const GET: RequestHandler = async ({ url, platform, locals }) => {
 	const actor = getActor(locals);
 	requireAuthenticated(actor, { log, fn: 'GET' });
 
-	if (!platform?.env?.DB) {
+	if (!getEnv(platform)?.DB) {
 		return json({ error: 'Database binding unavailable' }, { status: 503 });
 	}
 
@@ -83,7 +84,7 @@ export const GET: RequestHandler = async ({ url, platform, locals }) => {
 		Math.max(1, parseInt(url.searchParams.get('limit') ?? '30', 10) || 30)
 	);
 
-	const db = createDbClient(platform.env.DB);
+	const db = createDbClient(getEnv(platform).DB);
 
 	try {
 		const metrics = await getAgentTrends(db, agentId, period, limit);

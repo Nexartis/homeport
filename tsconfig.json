@@ -1,5 +1,14 @@
 {
-	"extends": "./.svelte-kit/tsconfig.json",
+	"extends": "$app/tsconfig",
+	"include": ["src", "tests", "*.ts", "*.js", "*.mjs"],
+	"exclude": [
+		".cloudflare",
+		".svelte-kit",
+		"node_modules",
+		"site",
+		"scripts",
+		"src/lib/worker/sveltekit-entry.js"
+	],
 	"compilerOptions": {
 		"allowJs": true,
 		"checkJs": true,
@@ -10,6 +19,6 @@
 		"sourceMap": true,
 		"strict": true,
 		"moduleResolution": "bundler",
-		"types": ["@cloudflare/workers-types", "vite/client"]
+		"types": ["$app/types", "@cloudflare/workers-types", "vite/client"]
 	}
 }

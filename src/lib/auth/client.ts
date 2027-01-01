@@ -22,6 +22,7 @@ import {
 	type DecodedToken,
 	type UserLocals
 } from '@nexartis/sentinel-sdk/core';
+import { getEnv } from '$lib/server/env';
 
 // Re-export SDK core utilities for convenience
 // Consumers should import from '$lib/auth/client' instead of '@nexartis/sentinel-sdk/core'
@@ -78,7 +79,7 @@ function getEnvString(value: unknown): string | undefined {
  * @returns Configured SentinelClient instance
  */
 export function createSentinelFromPlatform(
-	platform: { env?: Record<string, unknown> } | undefined,
+	platform: { env?: App.Env | Record<string, unknown> } | undefined,
 	configOrFetch?: SentinelPlatformConfig | typeof fetch,
 	fetchFn?: typeof fetch
 ): SentinelClient {
@@ -94,8 +95,9 @@ export function createSentinelFromPlatform(
 		actualFetch = fetchFn;
 	}
 
-	const apiUrl = config?.apiUrl || getEnvString(platform?.env?.SENTINEL_API_URL);
-	const baseUrl = config?.baseUrl || getEnvString(platform?.env?.VITE_BASE_URL);
+	const resolvedEnv = getEnv(platform) as unknown as Record<string, unknown> | undefined;
+	const apiUrl = config?.apiUrl || getEnvString(resolvedEnv?.SENTINEL_API_URL);
+	const baseUrl = config?.baseUrl || getEnvString(resolvedEnv?.VITE_BASE_URL);
 
 	if (!apiUrl) {
 		throw new Error(
@@ -125,8 +127,16 @@ export function createSentinelFromPlatform(
  * @returns Configured SentinelClient instance
  */
 export function createSentinelFromEvent(
-	event: { platform?: { env?: Record<string, unknown> }; fetch: typeof fetch },
+	event: {
+		platform?: { env?: App.Env | Record<string, unknown> };
+		locals?: { baseUrl?: string };
+		fetch: typeof fetch;
+	},
 	config?: SentinelPlatformConfig
 ): SentinelClient {
-	return createSentinelFromPlatform(event.platform, config, event.fetch);
+	const mergedConfig: SentinelPlatformConfig | undefined =
+		!config?.baseUrl && event.locals?.baseUrl
+			? { ...config, baseUrl: event.locals.baseUrl }
+			: config;
+	return createSentinelFromPlatform(event.platform, mergedConfig, event.fetch);
 }

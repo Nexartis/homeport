@@ -1,4 +1,6 @@
+import adapter from '@sveltejs/adapter-cloudflare';
 import { sveltekit } from '@sveltejs/kit/vite';
+import { vitePreprocess } from '@sveltejs/vite-plugin-svelte';
 import { defineConfig } from 'vite';
 import openapiPlugin from 'sveltekit-openapi-generator';
 
@@ -14,7 +16,16 @@ export default defineConfig({
 			outputPath: 'static/openapi.json',
 			debounceMs: 100
 		}),
-		sveltekit()
+		sveltekit({
+			alias: { $lib: 'src/lib' },
+			adapter: adapter({ persistState: false, remoteBindings: false }),
+			preprocess: vitePreprocess(),
+			// SvelteKit 3.x CSRF check rejects mutating requests with no Content-Type
+			// and no Origin header (e.g. headless API / cron / CLI POST & DELETE).
+			// Browser cross-site form CSRF is enforced explicitly in src/hooks.server.ts
+			// whenever an Origin or Sec-Fetch-Site: cross-site header is present.
+			csrf: { trustedOrigins: ['*'] }
+		})
 	],
 	css: {
 		postcss: './postcss.config.js'

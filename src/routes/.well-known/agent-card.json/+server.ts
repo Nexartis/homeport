@@ -22,14 +22,16 @@
 
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
+import { getEnv } from '$lib/server/env';
 
-export const GET: RequestHandler = async ({ platform, url }) => {
-	const env = platform!.env;
+export const GET: RequestHandler = async ({ platform, locals, url }) => {
+	const env = getEnv(platform);
 	const baseUrl = env.NANDA_REGISTRY_URL;
 	// Tenant-configurable provider identity. Falls back to the node's own
-	// registry URL / VITE_BASE_URL so a tenant deployment surfaces itself
+	// registry URL / runtime base URL / VITE_BASE_URL so a tenant deployment surfaces itself
 	// (not "nexartis.com") in the A2A agent card unless overridden.
-	const providerUrl = env.AGENT_CARD_PROVIDER_URL || env.VITE_BASE_URL || baseUrl;
+	const providerUrl =
+		env.AGENT_CARD_PROVIDER_URL || locals?.baseUrl || env.VITE_BASE_URL || baseUrl;
 	const providerOrg = env.AGENT_CARD_PROVIDER_ORG || env.SITE_NAME || 'NANDA Node Operator';
 
 	const agentCard = {

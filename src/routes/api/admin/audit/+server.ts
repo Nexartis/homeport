@@ -13,13 +13,14 @@ import { createDbClient } from '$lib/db/client';
 import { listAudit, countAudit } from '$lib/db/repositories';
 import { getActor, requireAdminRole } from '$lib/server/auth-lanes';
 import { createLogger } from '$lib/utils/logger';
+import { getEnv } from '$lib/server/env';
 
 const log = createLogger(undefined, 'api-admin-audit');
 
 export const GET: RequestHandler = async ({ platform, locals, url }) => {
 	const actor = getActor(locals);
 	requireAdminRole(actor, { log, fn: 'GET' });
-	const d1 = platform?.env?.DB;
+	const d1 = getEnv(platform)?.DB;
 	if (!d1) return json({ error: 'Database not available' }, { status: 503 });
 
 	const limit = Math.min(

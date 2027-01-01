@@ -59,11 +59,12 @@ import { createLogger } from '$lib/utils/logger';
 import { requireCronAuth } from '$lib/middleware/auth-guards';
 import { resolveSecret } from '$lib/utils/resolve-secret';
 import { kvFallback, SECRET_KEYS } from '$lib/utils/node-secrets';
+import { getEnv } from '$lib/server/env';
 
 const log = createLogger(undefined, 'queue-cert-trial');
 
 export const POST: RequestHandler = async ({ request, platform }) => {
-	const env = platform?.env;
+	const env = getEnv(platform);
 
 	// Auth: only allow internal calls
 	const denied = await requireCronAuth(request, platform);

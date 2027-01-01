@@ -55,6 +55,7 @@ import { createDbClient } from '$lib/db/client';
 import { revokeDevApiKey } from '$lib/db/repositories';
 import { createLogger } from '$lib/utils/logger';
 import { getActor, requireDeveloperSession } from '$lib/server/auth-lanes';
+import { getEnv } from '$lib/server/env';
 
 const log = createLogger(undefined, 'developer-keys');
 
@@ -68,7 +69,7 @@ export const DELETE: RequestHandler = async ({ locals, params, platform }) => {
 		return json({ error: 'Key ID is required' }, { status: 400 });
 	}
 
-	const env = platform!.env;
+	const env = getEnv(platform);
 	const db = createDbClient(env.DB);
 
 	try {

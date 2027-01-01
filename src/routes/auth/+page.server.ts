@@ -11,10 +11,11 @@
  */
 import { redirect } from '@sveltejs/kit';
 import type { PageServerLoad } from './$types';
+import { getEnv } from '$lib/server/env';
 
 export const load: PageServerLoad = async ({ locals, platform }) => {
 	if (locals.user?.isAuthenticated) {
-		const target = platform?.env?.SENTINEL_POST_AUTH_REDIRECT || '/';
+		const target = getEnv(platform)?.SENTINEL_POST_AUTH_REDIRECT || '/';
 		throw redirect(303, target);
 	}
 	return {};

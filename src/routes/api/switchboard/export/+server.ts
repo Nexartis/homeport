@@ -17,6 +17,7 @@ import type { ProtocolType } from '$lib/types/switchboard';
 import type { AgentFactsV2Placeholder } from '$lib/types/resolver';
 import { getActor, requireApiKeyOrAdmin } from '$lib/server/auth-lanes';
 import { createLogger } from '$lib/utils/logger';
+import { getEnv } from '$lib/server/env';
 
 const log = createLogger(undefined, 'switchboard-api');
 
@@ -26,7 +27,7 @@ export const POST: RequestHandler = async ({ request, platform, locals }) => {
 	const actor = getActor(locals);
 	requireApiKeyOrAdmin(actor, { log, fn: 'POST export' });
 
-	const env = platform!.env;
+	const env = getEnv(platform);
 	const db = createDbClient(env.DB);
 
 	let body: Record<string, unknown>;

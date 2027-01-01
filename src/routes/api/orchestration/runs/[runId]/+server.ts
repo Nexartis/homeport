@@ -30,11 +30,12 @@ import { getWorkflowRunById, getStepRunsForRun, getWorkflowById } from '$lib/db/
 import { safeJsonParse } from '$lib/utils/safe-json';
 import { createLogger } from '$lib/utils/logger';
 import { getActor, requireAuthenticated, requireResourceOwner } from '$lib/server/auth-lanes';
+import { getEnv } from '$lib/server/env';
 
 const log = createLogger(undefined, 'api-orchestration-run-detail');
 
 export const GET: RequestHandler = async ({ params, platform, locals }) => {
-	if (!platform?.env?.DB) {
+	if (!getEnv(platform)?.DB) {
 		return json({ error: 'Database binding unavailable' }, { status: 503 });
 	}
 
@@ -42,7 +43,7 @@ export const GET: RequestHandler = async ({ params, platform, locals }) => {
 	requireAuthenticated(actor, { log, fn: 'GET' });
 
 	try {
-		const db = createDbClient(platform.env.DB);
+		const db = createDbClient(getEnv(platform).DB);
 		const run = await getWorkflowRunById(db, params.runId);
 		if (!run) {
 			return json({ error: 'Run not found' }, { status: 404 });

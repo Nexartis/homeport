@@ -8,11 +8,12 @@ import { createDbClient } from '$lib/db/client';
 import { compliancePolicies, complianceDecisions, complianceViolations } from '$lib/db/schema';
 import { desc, count, eq } from 'drizzle-orm';
 import { createLogger } from '$lib/utils/logger';
+import { getEnv } from '$lib/server/env';
 
 const log = createLogger(undefined, 'admin-compliance');
 
 export const load: PageServerLoad = async ({ platform, url }) => {
-	const d1 = platform?.env?.DB;
+	const d1 = getEnv(platform)?.DB;
 	const empty = { policies: [], decisions: [], violations: [], stats: null, tab: 'decisions' };
 	if (!d1) return empty;
 

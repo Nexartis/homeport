@@ -46,6 +46,7 @@ import { manuallyResolveConflict } from '$lib/services/orchestration';
 import { getConflictResolutionById, getWorkflowById } from '$lib/db/repositories';
 import { createLogger } from '$lib/utils/logger';
 import { getActor, requireAuthenticated, requireResourceOwner } from '$lib/server/auth-lanes';
+import { getEnv } from '$lib/server/env';
 
 const log = createLogger(undefined, 'api-orchestration-conflict-detail');
 
@@ -53,7 +54,7 @@ const log = createLogger(undefined, 'api-orchestration-conflict-detail');
  * GET — Get a single conflict by ID.
  */
 export const GET: RequestHandler = async ({ params, platform, locals }) => {
-	if (!platform?.env?.DB) {
+	if (!getEnv(platform)?.DB) {
 		return json({ error: 'Database binding unavailable' }, { status: 503 });
 	}
 
@@ -66,7 +67,7 @@ export const GET: RequestHandler = async ({ params, platform, locals }) => {
 	}
 
 	try {
-		const db = createDbClient(platform.env.DB);
+		const db = createDbClient(getEnv(platform).DB);
 		const conflict = await getConflictResolutionById(db, id);
 
 		if (!conflict) {
@@ -106,7 +107,7 @@ export const GET: RequestHandler = async ({ params, platform, locals }) => {
  * PATCH — Manually resolve a conflict (for strategy='manual' or override).
  */
 export const PATCH: RequestHandler = async ({ params, request, platform, locals }) => {
-	if (!platform?.env?.DB) {
+	if (!getEnv(platform)?.DB) {
 		return json({ error: 'Database binding unavailable' }, { status: 503 });
 	}
 
@@ -135,7 +136,7 @@ export const PATCH: RequestHandler = async ({ params, request, platform, locals 
 	}
 
 	try {
-		const db = createDbClient(platform.env.DB);
+		const db = createDbClient(getEnv(platform).DB);
 
 		const existing = await getConflictResolutionById(db, id);
 		if (!existing) {

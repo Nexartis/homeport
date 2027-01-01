@@ -28,6 +28,7 @@ import { sendWaitlistConfirmationEmail } from '$lib/email';
 import { issueWelcomeAck } from '$lib/server/welcome-ack';
 import { markPublic } from '$lib/server/auth-lanes';
 import { createLogger } from '$lib/utils/logger';
+import { getEnv } from '$lib/server/env';
 
 const log = createLogger(undefined, 'waitlist');
 
@@ -58,12 +59,12 @@ export const POST: RequestHandler = async ({ request, platform, cookies }) => {
 		rateLimit: `${RATE_LIMIT_MAX}/h per IP`
 	});
 
-	if (!platform?.env?.DB) {
+	if (!getEnv(platform)?.DB) {
 		throw error(503, 'database_unavailable');
 	}
 
 	const ip = request.headers.get('cf-connecting-ip') ?? 'unknown';
-	const rl = await enforceRateLimit(platform.env.NANDA_NODE_CACHE, ip);
+	const rl = await enforceRateLimit(getEnv(platform).NANDA_NODE_CACHE, ip);
 	if (!rl.allowed) {
 		return json(
 			{ error: 'rate_limited' },
@@ -89,7 +90,7 @@ export const POST: RequestHandler = async ({ request, platform, cookies }) => {
 			? body.note.trim().slice(0, 500)
 			: null;
 
-	const db = createDbClient(platform.env.DB);
+	const db = createDbClient(getEnv(platform).DB);
 	const settings = await getSettings(db);
 
 	// Gate: only available when node is in `invite` mode with waitlist enabled.
@@ -102,7 +103,7 @@ export const POST: RequestHandler = async ({ request, platform, cookies }) => {
 	if (existing) {
 		// Still issue the ack cookie so the gate doesn't re-prompt.
 		try {
-			await issueWelcomeAck(cookies, platform.env, { reason: 'waitlisted', email });
+			await issueWelcomeAck(cookies, getEnv(platform), { reason: 'waitlisted', email });
 		} catch {
 			/* best-effort */
 		}
@@ -125,7 +126,7 @@ export const POST: RequestHandler = async ({ request, platform, cookies }) => {
 
 	// Send confirmation email — best-effort.
 	try {
-		await sendWaitlistConfirmationEmail(platform.env, {
+		await sendWaitlistConfirmationEmail(getEnv(platform), {
 			to: email,
 			nodeName: settings.nodeName ?? undefined,
 			supportEmail: settings.supportEmail ?? undefined
@@ -138,7 +139,7 @@ export const POST: RequestHandler = async ({ request, platform, cookies }) => {
 
 	// Issue welcome_ack so the gate stays suppressed.
 	try {
-		await issueWelcomeAck(cookies, platform.env, { reason: 'waitlisted', email });
+		await issueWelcomeAck(cookies, getEnv(platform), { reason: 'waitlisted', email });
 	} catch (ackErr) {
 		log.warn('POST', 'issueWelcomeAck failed (non-fatal)', {
 			error: ackErr instanceof Error ? ackErr.message : String(ackErr)

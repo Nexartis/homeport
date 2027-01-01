@@ -4,9 +4,10 @@
 import type { PageServerLoad } from './$types';
 import { createDbClient } from '$lib/db/client';
 import { listAudit, countAudit } from '$lib/db/repositories';
+import { getEnv } from '$lib/server/env';
 
 export const load: PageServerLoad = async ({ platform, url }) => {
-	const d1 = platform?.env?.DB;
+	const d1 = getEnv(platform)?.DB;
 	if (!d1) {
 		return {
 			events: [],

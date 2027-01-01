@@ -76,6 +76,7 @@ import { resolveSecret } from '$lib/utils/resolve-secret';
 import { kvFallback, SECRET_KEYS } from '$lib/utils/node-secrets';
 import { markPublic } from '$lib/server/auth-lanes';
 import type { Env } from '$lib/types';
+import { getEnv } from '$lib/server/env';
 
 const log = createLogger(undefined, 'verify-np');
 
@@ -93,7 +94,7 @@ export const POST: RequestHandler = async ({ request, platform }) => {
 		reason: 'HMAC-SHA256 authenticated x402-NP verification — signature is the auth factor'
 	});
 
-	const env = platform?.env as Env | undefined;
+	const env = getEnv(platform) as Env | undefined;
 
 	if (!env?.DB) {
 		return json({ verified: false, error: 'Database not available' }, { status: 500 });

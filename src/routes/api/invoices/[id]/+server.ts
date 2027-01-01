@@ -71,6 +71,7 @@ import {
 	type AuthActor
 } from '$lib/server/auth-lanes';
 import type { DbClient } from '$lib/db/client';
+import { getEnv } from '$lib/server/env';
 
 const log = createLogger(undefined, 'api-invoices-id');
 
@@ -96,12 +97,12 @@ export const GET: RequestHandler = async ({ params, platform, locals }) => {
 	const actor = getActor(locals);
 	requireAuthenticated(actor, { log, fn: 'GET' });
 
-	if (!platform?.env?.DB) {
+	if (!getEnv(platform)?.DB) {
 		return json({ error: 'Database binding unavailable' }, { status: 503 });
 	}
 
 	try {
-		const db = createDbClient(platform.env.DB);
+		const db = createDbClient(getEnv(platform).DB);
 		const inv = await getInvoiceById(db, params.id);
 		if (!inv) {
 			return json({ error: 'Invoice not found' }, { status: 404 });
@@ -131,7 +132,7 @@ export const PATCH: RequestHandler = async ({ params, request, platform, locals 
 	const actor = getActor(locals);
 	requireAuthenticated(actor, { log, fn: 'PATCH' });
 
-	if (!platform?.env?.DB) {
+	if (!getEnv(platform)?.DB) {
 		return json({ error: 'Database binding unavailable' }, { status: 503 });
 	}
 
@@ -147,7 +148,7 @@ export const PATCH: RequestHandler = async ({ params, request, platform, locals 
 	}
 
 	try {
-		const db = createDbClient(platform.env.DB);
+		const db = createDbClient(getEnv(platform).DB);
 
 		// Load the invoice first so we can enforce ownership regardless of
 		// which sub-action (issue / void) was requested.

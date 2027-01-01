@@ -34,6 +34,7 @@ import { createDbClient } from '$lib/db/client';
 import { aggregatePaymentAnalytics } from '$lib/services/analytics/payment-analytics';
 import { getActor, requireAdminRole } from '$lib/server/auth-lanes';
 import { createLogger } from '$lib/utils/logger';
+import { getEnv } from '$lib/server/env';
 
 const log = createLogger(undefined, 'api-admin-analytics-payments');
 
@@ -41,7 +42,7 @@ export const GET: RequestHandler = async ({ url, platform, locals }) => {
 	const actor = getActor(locals);
 	requireAdminRole(actor, { log, fn: 'GET' });
 
-	if (!platform?.env?.DB) {
+	if (!getEnv(platform)?.DB) {
 		return json({ error: 'Database binding unavailable' }, { status: 503 });
 	}
 
@@ -49,7 +50,7 @@ export const GET: RequestHandler = async ({ url, platform, locals }) => {
 	const range = url.searchParams.get('range') || '30d';
 	const safeRange = VALID_RANGES.includes(range) ? range : '30d';
 
-	const db = createDbClient(platform.env.DB);
+	const db = createDbClient(getEnv(platform).DB);
 
 	try {
 		const data = await aggregatePaymentAnalytics(db, safeRange);

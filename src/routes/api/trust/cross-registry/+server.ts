@@ -34,6 +34,7 @@ import { createDbClient } from '$lib/db/client';
 import { syncCrossRegistryTrust } from '$lib/services/federation';
 import { getActor, requireApiKeyOrAdmin } from '$lib/server/auth-lanes';
 import { createLogger } from '$lib/utils/logger';
+import { getEnv } from '$lib/server/env';
 
 const log = createLogger(undefined, 'api-trust-cross-registry');
 
@@ -41,11 +42,11 @@ export const POST: RequestHandler = async ({ platform, locals }) => {
 	const actor = getActor(locals);
 	requireApiKeyOrAdmin(actor, { log, fn: 'POST' });
 
-	if (!platform?.env?.DB) {
+	if (!getEnv(platform)?.DB) {
 		return json({ error: 'Database binding unavailable' }, { status: 503 });
 	}
 
-	const env = platform.env;
+	const env = getEnv(platform);
 
 	// Require federation peer URL
 	const peerUrl = env.NANDA_FEDERATION_PEER_URL;

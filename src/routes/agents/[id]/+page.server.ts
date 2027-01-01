@@ -6,11 +6,12 @@ import { agentFacts, certificates, reputationSnapshots } from '$lib/db/schema';
 import { eq, desc } from 'drizzle-orm';
 import { safeParseStringArray } from '$lib/utils/safe-json';
 import { createLogger } from '$lib/utils/logger';
+import { getEnv } from '$lib/server/env';
 
 const log = createLogger(undefined, 'agent-detail');
 
 export const load: PageServerLoad = async ({ params, platform }) => {
-	const d1 = platform!.env.DB;
+	const d1 = getEnv(platform).DB;
 	if (!d1) error(503, 'Database unavailable');
 
 	const db = createDbClient(d1);

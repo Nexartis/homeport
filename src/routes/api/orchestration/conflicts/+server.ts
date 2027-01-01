@@ -49,6 +49,7 @@ import { listConflictsByWorkflow, getWorkflowById, getWorkflowRunById } from '$l
 import { parseJsonBody, requireDb } from '$lib/utils/request-helpers';
 import { createLogger } from '$lib/utils/logger';
 import { getActor, requireAuthenticated, requireResourceOwner } from '$lib/server/auth-lanes';
+import { getEnv } from '$lib/server/env';
 
 const log = createLogger(undefined, 'api-orchestration-conflicts');
 
@@ -60,7 +61,7 @@ const VALID_TYPES: ConflictType[] = ['competing_response', 'timeout_race', 'capa
  * Query params: workflow_id (required), run_id (optional), pending_only (optional)
  */
 export const GET: RequestHandler = async ({ url, platform, locals }) => {
-	const dbErr = requireDb(platform?.env as Record<string, unknown> | undefined);
+	const dbErr = requireDb(getEnv(platform) as unknown as Record<string, unknown> | undefined);
 	if (dbErr) return dbErr;
 
 	const actor = getActor(locals);
@@ -75,7 +76,7 @@ export const GET: RequestHandler = async ({ url, platform, locals }) => {
 	}
 
 	try {
-		const db = createDbClient(platform!.env.DB);
+		const db = createDbClient(getEnv(platform).DB);
 
 		// Resolve the parent workflow so we can enforce ownership before
 		// exposing any conflict data.
@@ -131,7 +132,7 @@ export const GET: RequestHandler = async ({ url, platform, locals }) => {
  * POST — Raise a new conflict for auto- or manual resolution.
  */
 export const POST: RequestHandler = async ({ request, platform, locals }) => {
-	const dbErr = requireDb(platform?.env as Record<string, unknown> | undefined);
+	const dbErr = requireDb(getEnv(platform) as unknown as Record<string, unknown> | undefined);
 	if (dbErr) return dbErr;
 
 	const actor = getActor(locals);
@@ -178,7 +179,7 @@ export const POST: RequestHandler = async ({ request, platform, locals }) => {
 	}
 
 	try {
-		const db = createDbClient(platform!.env.DB);
+		const db = createDbClient(getEnv(platform).DB);
 
 		const workflow = await getWorkflowById(db, body.workflow_id);
 		if (!workflow) {

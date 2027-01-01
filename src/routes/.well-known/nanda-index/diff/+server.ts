@@ -32,6 +32,7 @@ import { agentAddrs } from '$lib/db/schema';
 import { gte, and, eq, lt, notInArray, or, isNull, isNotNull } from 'drizzle-orm';
 import { createLogger } from '$lib/utils/logger';
 import { toAgentRecord } from '$lib/services/registry';
+import { getEnv } from '$lib/server/env';
 
 const log = createLogger(undefined, 'nanda-index-diff');
 
@@ -54,7 +55,7 @@ function parseSince(raw: string | null): number | null {
 }
 
 export const GET: RequestHandler = async ({ url, platform }) => {
-	if (!platform?.env?.DB) {
+	if (!getEnv(platform)?.DB) {
 		return json({ error: 'Database binding unavailable' }, { status: 503 });
 	}
 
@@ -67,7 +68,7 @@ export const GET: RequestHandler = async ({ url, platform }) => {
 	}
 
 	try {
-		const db = createDbClient(platform.env.DB);
+		const db = createDbClient(getEnv(platform).DB);
 
 		// Added: registered_at >= since AND status is alive (NULL status treated as alive)
 		const aliveCondition = or(eq(agentAddrs.status, 'alive'), isNull(agentAddrs.status));

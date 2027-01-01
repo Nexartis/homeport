@@ -16,6 +16,7 @@ import { appendAudit } from '$lib/db/repositories';
 import { getActor, requireAdminRole, requireSiteOwner } from '$lib/server/auth-lanes';
 import { auditContext } from '$lib/server/audit-helpers';
 import { createLogger } from '$lib/utils/logger';
+import { getEnv } from '$lib/server/env';
 
 const log = createLogger(undefined, 'api-admin-settings');
 
@@ -39,7 +40,7 @@ const UPDATABLE_KEYS: (keyof UpdatableSettings)[] = [
 export const GET: RequestHandler = async ({ platform, locals }) => {
 	const actor = getActor(locals);
 	requireAdminRole(actor, { log, fn: 'GET' });
-	const d1 = platform?.env?.DB;
+	const d1 = getEnv(platform)?.DB;
 	if (!d1) return json({ error: 'Database not available' }, { status: 503 });
 	try {
 		const db = createDbClient(d1);
@@ -58,12 +59,12 @@ export const PATCH: RequestHandler = async (event) => {
 	const actor = getActor(locals);
 	requireAdminRole(actor, { log, fn: 'PATCH' });
 
-	const d1 = platform?.env?.DB;
+	const d1 = getEnv(platform)?.DB;
 	if (!d1) return json({ error: 'Database not available' }, { status: 503 });
 
 	const db = createDbClient(d1);
 	const current = await getSettings(db);
-	const envOwnerEmail = (platform?.env as { SITE_OWNER_EMAIL?: string } | undefined)
+	const envOwnerEmail = (getEnv(platform) as { SITE_OWNER_EMAIL?: string } | undefined)
 		?.SITE_OWNER_EMAIL;
 	requireSiteOwner(actor, current.ownerEmail, envOwnerEmail, { log, fn: 'PATCH' });
 

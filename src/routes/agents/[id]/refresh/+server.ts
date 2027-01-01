@@ -33,6 +33,7 @@ import { createDbClient } from '$lib/db/client';
 import { createLogger } from '$lib/utils/logger';
 import { requireFederationAdmin } from '$lib/middleware/auth-guards';
 import { resolveAndSign } from '$lib/crypto/sign-agent';
+import { getEnv } from '$lib/server/env';
 
 const log = createLogger(undefined, 'agents-refresh');
 
@@ -42,7 +43,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
 	const denied = await requireFederationAdmin(request, platform);
 	if (denied) return denied;
 
-	if (!platform?.env?.DB) {
+	if (!getEnv(platform)?.DB) {
 		return json({ error: 'Database binding unavailable' }, { status: 503 });
 	}
 
@@ -52,7 +53,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
 	} catch {
 		return json({ error: 'Invalid agent ID encoding' }, { status: 400 });
 	}
-	const db = createDbClient(platform.env.DB);
+	const db = createDbClient(getEnv(platform).DB);
 
 	const existing = await lookupAgent(db, agentId);
 	if (!existing) {
@@ -104,7 +105,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
 	try {
 		// Update the agent's updated_at timestamp (re-register triggers upsert).
 		// Preserve the existing lifecycle status to avoid resurrecting deprecated/tombstoned agents.
-		const sig = await resolveAndSign(agentId, platform.env);
+		const sig = await resolveAndSign(agentId, getEnv(platform));
 		await registerAgent(db, {
 			agent_id: agentId,
 			agent_url: agentUrl,

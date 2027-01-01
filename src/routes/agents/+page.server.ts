@@ -5,6 +5,7 @@ import { and, desc, inArray, like } from 'drizzle-orm';
 import { DISCOVERABLE_VISIBILITIES } from '$lib/types/agent-visibility';
 import { safeParseStringArray } from '$lib/utils/safe-json';
 import { formatDateISO } from '$lib/utils/date';
+import { getEnv } from '$lib/server/env';
 
 interface AgentInfo {
 	agent_id: string;
@@ -18,7 +19,7 @@ interface AgentInfo {
 }
 
 export const load: PageServerLoad = async ({ platform, url }) => {
-	const d1 = platform?.env?.DB;
+	const d1 = getEnv(platform)?.DB;
 	const q = url.searchParams.get('q') || '';
 
 	if (!d1) {

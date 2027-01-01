@@ -58,6 +58,7 @@ import { resolveSecret } from '$lib/utils/resolve-secret';
 import { kvFallback, SECRET_KEYS } from '$lib/utils/node-secrets';
 import { getActor, requireAdminRole } from '$lib/server/auth-lanes';
 import { createLogger } from '$lib/utils/logger';
+import { getEnv } from '$lib/server/env';
 
 const log = createLogger(undefined, 'api-admin-federation');
 
@@ -68,11 +69,11 @@ export const GET: RequestHandler = async ({ request, platform, locals }) => {
 		requireAdminRole(actor, { log, fn: 'GET' });
 	}
 
-	if (!platform?.env?.DB) {
+	if (!getEnv(platform)?.DB) {
 		return json({ error: 'Database binding unavailable' }, { status: 503 });
 	}
 
-	const db = createDbClient(platform.env.DB);
+	const db = createDbClient(getEnv(platform).DB);
 	const peers = new PeerService(db);
 	const quilt = new QuiltService(db);
 
@@ -83,7 +84,7 @@ export const GET: RequestHandler = async ({ request, platform, locals }) => {
 	]);
 
 	return json({
-		node_id: platform.env.NANDA_NODE_ID ?? 'homeport-node',
+		node_id: getEnv(platform).NANDA_NODE_ID ?? 'homeport-node',
 		peers: allPeers,
 		summary,
 		quilt_routes: routes
@@ -97,7 +98,7 @@ export const POST: RequestHandler = async ({ request, platform, locals }) => {
 		requireAdminRole(actor, { log, fn: 'POST' });
 	}
 
-	if (!platform?.env?.DB) {
+	if (!getEnv(platform)?.DB) {
 		return json({ error: 'Database binding unavailable' }, { status: 503 });
 	}
 
@@ -132,7 +133,7 @@ export const POST: RequestHandler = async ({ request, platform, locals }) => {
 		return json({ error: 'Invalid JSON body' }, { status: 400 });
 	}
 
-	const db = createDbClient(platform.env.DB);
+	const db = createDbClient(getEnv(platform).DB);
 
 	switch (body.action) {
 		case 'register-peer': {
@@ -184,7 +185,7 @@ export const POST: RequestHandler = async ({ request, platform, locals }) => {
 		}
 
 		case 'trigger-gossip': {
-			const env = platform.env;
+			const env = getEnv(platform);
 			const sigKey = await importSigningKey(env);
 			const crdt = new CRDTMergeEngine(db, sigKey);
 			const peers = new PeerService(db);
@@ -255,12 +256,12 @@ export const POST: RequestHandler = async ({ request, platform, locals }) => {
 				if (!target) {
 					return json({ error: `Registry ${body.registryId} not found` }, { status: 404 });
 				}
-				const sigKey = await importSigningKey(platform.env);
+				const sigKey = await importSigningKey(getEnv(platform));
 				const result = await syncExternalRegistry(db, target, sigKey);
 				return json({ ok: true, action: 'sync-external-registries', results: [result] });
 			}
 			// Sync all enabled registries
-			const sigKey = await importSigningKey(platform.env);
+			const sigKey = await importSigningKey(getEnv(platform));
 			const results = await syncAllExternalRegistries(db, sigKey);
 			return json({ ok: true, action: 'sync-external-registries', results });
 		}
@@ -306,9 +307,10 @@ export const POST: RequestHandler = async ({ request, platform, locals }) => {
 			// `||` (not `??`) so empty-string env values fall through to the
 			// next candidate (matches hooks.server.ts buildCorsHeaders).
 			const lookupBaseRaw =
-				platform.env.NANDA_LOOKUP_BASE_URL ||
-				platform.env.NANDA_REGISTRY_URL ||
-				platform.env.VITE_BASE_URL;
+				getEnv(platform).NANDA_LOOKUP_BASE_URL ||
+				getEnv(platform).NANDA_REGISTRY_URL ||
+				locals.baseUrl ||
+				getEnv(platform).VITE_BASE_URL;
 			if (!body.agent_url && !localAgent?.agentUrl && !lookupBaseRaw) {
 				return json(
 					{

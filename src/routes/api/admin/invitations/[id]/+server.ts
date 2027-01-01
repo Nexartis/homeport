@@ -15,6 +15,7 @@ import { getSettings } from '$lib/services/node-settings';
 import { getActor, requireAdminRole, requireSiteOwner } from '$lib/server/auth-lanes';
 import { auditContext } from '$lib/server/audit-helpers';
 import { createLogger } from '$lib/utils/logger';
+import { getEnv } from '$lib/server/env';
 
 const log = createLogger(undefined, 'api-admin-invitations-id');
 
@@ -24,12 +25,12 @@ export const PATCH: RequestHandler = async (event) => {
 	const { platform, locals, request, params } = event;
 	const actor = getActor(locals);
 	requireAdminRole(actor, { log, fn: 'PATCH' });
-	const d1 = platform?.env?.DB;
+	const d1 = getEnv(platform)?.DB;
 	if (!d1) return json({ error: 'Database not available' }, { status: 503 });
 
 	const db = createDbClient(d1);
 	const settings = await getSettings(db);
-	const envOwnerEmail = (platform?.env as { SITE_OWNER_EMAIL?: string } | undefined)
+	const envOwnerEmail = (getEnv(platform) as { SITE_OWNER_EMAIL?: string } | undefined)
 		?.SITE_OWNER_EMAIL;
 	requireSiteOwner(actor, settings.ownerEmail, envOwnerEmail, { log, fn: 'PATCH' });
 
@@ -92,12 +93,12 @@ export const DELETE: RequestHandler = async (event) => {
 	const { platform, locals, params } = event;
 	const actor = getActor(locals);
 	requireAdminRole(actor, { log, fn: 'DELETE' });
-	const d1 = platform?.env?.DB;
+	const d1 = getEnv(platform)?.DB;
 	if (!d1) return json({ error: 'Database not available' }, { status: 503 });
 
 	const db = createDbClient(d1);
 	const settings = await getSettings(db);
-	const envOwnerEmail = (platform?.env as { SITE_OWNER_EMAIL?: string } | undefined)
+	const envOwnerEmail = (getEnv(platform) as { SITE_OWNER_EMAIL?: string } | undefined)
 		?.SITE_OWNER_EMAIL;
 	requireSiteOwner(actor, settings.ownerEmail, envOwnerEmail, { log, fn: 'DELETE' });
 

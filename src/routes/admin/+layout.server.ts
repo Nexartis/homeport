@@ -27,6 +27,7 @@ import {
 } from '$lib/db/schema';
 import { count, eq, gt, or, isNull, and } from 'drizzle-orm';
 import { createLogger } from '$lib/utils/logger';
+import { getEnv } from '$lib/server/env';
 
 const log = createLogger(undefined, 'admin-layout');
 
@@ -75,7 +76,7 @@ export const load: LayoutServerLoad = async ({ locals, platform, url }) => {
 		throw redirect(302, '/');
 	}
 
-	const d1 = platform?.env?.DB;
+	const d1 = getEnv(platform)?.DB;
 	let stats: AdminStats = { ...EMPTY_STATS };
 
 	if (d1) {

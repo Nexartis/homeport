@@ -54,6 +54,7 @@ import { getAgentFacts, storeAgentFacts, storeAgentFactsV2 } from '$lib/services
 import { createDbClient } from '$lib/db/client';
 import { createLogger } from '$lib/utils/logger';
 import { getOrIssueAgentFactsVC } from '$lib/services/agentfacts-vc';
+import { getEnv } from '$lib/server/env';
 
 const log = createLogger(undefined, 'agentfacts');
 
@@ -61,12 +62,12 @@ const log = createLogger(undefined, 'agentfacts');
  * GET /agentfacts/:id — returns facts JSON, or VC envelope with ?format=vc
  */
 export const GET: RequestHandler = async ({ params, platform, url }) => {
-	const db = createDbClient(platform!.env.DB);
+	const db = createDbClient(getEnv(platform).DB);
 	const agentId = decodeURIComponent(params.id);
 	const format = url.searchParams.get('format');
 
 	if (format === 'vc') {
-		const vc = await getOrIssueAgentFactsVC(platform!.env, db, agentId);
+		const vc = await getOrIssueAgentFactsVC(getEnv(platform), db, agentId);
 		if (!vc) return json({ error: 'AgentFacts not found' }, { status: 404 });
 		return json(vc, {
 			headers: { 'Content-Type': 'application/vc+ld+json' }
@@ -102,7 +103,7 @@ export const PUT: RequestHandler = async ({ params, request, platform, locals })
 		return json({ error: 'Invalid JSON body' }, { status: 400 });
 	}
 	try {
-		const db = createDbClient(platform!.env.DB);
+		const db = createDbClient(getEnv(platform).DB);
 		const agentId = decodeURIComponent(params.id);
 
 		// Auto-detect v2 and use the v2-aware store path

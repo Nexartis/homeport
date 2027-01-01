@@ -19,12 +19,13 @@ import type { RequestHandler } from './$types';
 import { createDbClient } from '$lib/db/client';
 import { getLatestReputations, getLatestCertGrades } from '$lib/db/repositories';
 import { safeParseStringArray } from '$lib/utils/safe-json';
+import { getEnv } from '$lib/server/env';
 
 export const GET: RequestHandler = async ({ platform }) => {
-	if (!platform?.env?.DB) {
+	if (!getEnv(platform)?.DB) {
 		return json({ error: 'Database binding unavailable' }, { status: 503 });
 	}
-	const db = createDbClient(platform.env.DB);
+	const db = createDbClient(getEnv(platform).DB);
 	const [reputations, certGrades] = await Promise.all([
 		getLatestReputations(db),
 		getLatestCertGrades(db)

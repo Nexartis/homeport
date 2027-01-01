@@ -8,11 +8,12 @@ import { createDbClient } from '$lib/db/client';
 import { certJobs, certificates, certRevocations } from '$lib/db/schema';
 import { desc, count, eq, or, isNull, gt, sql } from 'drizzle-orm';
 import { createLogger } from '$lib/utils/logger';
+import { getEnv } from '$lib/server/env';
 
 const log = createLogger(undefined, 'admin-certifier');
 
 export const load: PageServerLoad = async ({ platform, url }) => {
-	const d1 = platform?.env?.DB;
+	const d1 = getEnv(platform)?.DB;
 	const empty = { jobs: [], certificates: [], revocations: [], stats: null, tab: 'jobs' };
 	if (!d1) return empty;
 

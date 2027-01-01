@@ -13,6 +13,7 @@ import { createDbClient } from '$lib/db/client';
 import { isYanezEnabled, getStatus } from '$lib/services/yanez';
 import { markPublic } from '$lib/server/auth-lanes';
 import { createLogger } from '$lib/utils/logger';
+import { getEnv } from '$lib/server/env';
 
 const log = createLogger(undefined, 'api-yanez-status');
 
@@ -23,7 +24,7 @@ export const GET: RequestHandler = async ({ params, url, platform }) => {
 		csrf: false
 	});
 
-	const env = platform?.env;
+	const env = getEnv(platform);
 	if (!env?.DB) return json({ error: 'Database not available' }, { status: 503 });
 	const db = createDbClient(env.DB);
 	if (!(await isYanezEnabled(db))) {

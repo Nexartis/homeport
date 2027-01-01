@@ -21,6 +21,7 @@ import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { createDbClient } from '$lib/db/client';
 import { countAgentAddrs } from '$lib/db/repositories/agent-addrs';
+import { getEnv } from '$lib/server/env';
 
 export interface NandaIndexMetadata {
 	node_id: string;
@@ -37,7 +38,7 @@ export interface NandaIndexMetadata {
 }
 
 export const GET: RequestHandler = async ({ platform }) => {
-	const env = platform!.env;
+	const env = getEnv(platform);
 	const db = createDbClient(env.DB);
 	const baseUrl = env.NANDA_REGISTRY_URL;
 
