@@ -4,7 +4,7 @@ on:
   pull_request:
     branches: [dev, prod]
   push:
-    branches: [dev]
+    branches: [dev, prod]
 
 # Least-privilege default for GITHUB_TOKEN.
 permissions:
@@ -12,7 +12,7 @@ permissions:
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   validate:
