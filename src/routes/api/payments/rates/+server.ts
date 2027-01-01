@@ -10,10 +10,11 @@ import { json, type RequestHandler } from '@sveltejs/kit';
 import { getExchangeRate } from '$lib/services/payment/exchange-rates';
 import { getActiveCurrencies } from '$lib/services/payment/currencies';
 import { markPublic } from '$lib/server/auth-lanes';
+import { getEnv } from '$lib/server/env';
 
 export const GET: RequestHandler = async ({ url, platform }) => {
 	markPublic({ reason: 'public exchange rate lookup — read-only, no sensitive data' });
-	const env = platform!.env;
+	const env = getEnv(platform);
 	const from = url.searchParams.get('from');
 	const to = url.searchParams.get('to');
 

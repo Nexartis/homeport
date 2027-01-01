@@ -65,6 +65,7 @@ import { createDbClient } from '$lib/db/client';
 import { createLogger } from '$lib/utils/logger';
 import { requireFederationAdmin } from '$lib/middleware/auth-guards';
 import { resolveAndSign } from '$lib/crypto/sign-agent';
+import { getEnv } from '$lib/server/env';
 
 const log = createLogger(undefined, 'agents-id');
 
@@ -78,7 +79,7 @@ export const PUT: RequestHandler = async ({ params, request, platform }) => {
 	const denied = await requireFederationAdmin(request, platform);
 	if (denied) return denied;
 
-	if (!platform?.env?.DB) {
+	if (!getEnv(platform)?.DB) {
 		return json({ error: 'Database binding unavailable' }, { status: 503 });
 	}
 
@@ -88,7 +89,7 @@ export const PUT: RequestHandler = async ({ params, request, platform }) => {
 	} catch {
 		return json({ error: 'Invalid agent ID encoding' }, { status: 400 });
 	}
-	const db = createDbClient(platform.env.DB);
+	const db = createDbClient(getEnv(platform).DB);
 
 	let body: unknown;
 	try {
@@ -112,7 +113,7 @@ export const PUT: RequestHandler = async ({ params, request, platform }) => {
 
 		// Merge with existing values — only provided fields overwrite.
 		// Re-sign with our Ed25519 key on every update.
-		const sig = await resolveAndSign(agentId, platform.env);
+		const sig = await resolveAndSign(agentId, getEnv(platform));
 		await registerAgent(db, {
 			agent_id: agentId,
 			agent_url: (fields.agent_url as string) ?? (existing.agent_url as string),
@@ -142,10 +143,10 @@ export const DELETE: RequestHandler = async ({ params, request, platform }) => {
 	const denied = await requireFederationAdmin(request, platform);
 	if (denied) return denied;
 
-	if (!platform?.env?.DB) {
+	if (!getEnv(platform)?.DB) {
 		return json({ error: 'Database binding unavailable' }, { status: 503 });
 	}
-	const db = createDbClient(platform.env.DB);
+	const db = createDbClient(getEnv(platform).DB);
 	let agentId: string;
 	try {
 		agentId = decodeURIComponent(params.id);

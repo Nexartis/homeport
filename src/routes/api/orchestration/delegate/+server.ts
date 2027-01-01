@@ -33,11 +33,12 @@ import { getWorkflowById } from '$lib/db/repositories';
 import { parseJsonBody, requireDb } from '$lib/utils/request-helpers';
 import { createLogger } from '$lib/utils/logger';
 import { getActor, requireAuthenticated, requireResourceOwner } from '$lib/server/auth-lanes';
+import { getEnv } from '$lib/server/env';
 
 const log = createLogger(undefined, 'api-orchestration-delegate');
 
 export const GET: RequestHandler = async ({ url, platform, locals }) => {
-	const dbErr = requireDb(platform?.env as Record<string, unknown> | undefined);
+	const dbErr = requireDb(getEnv(platform) as unknown as Record<string, unknown> | undefined);
 	if (dbErr) return dbErr;
 
 	const actor = getActor(locals);
@@ -49,7 +50,7 @@ export const GET: RequestHandler = async ({ url, platform, locals }) => {
 	}
 
 	try {
-		const db = createDbClient(platform!.env.DB);
+		const db = createDbClient(getEnv(platform).DB);
 		const workflow = await getWorkflowById(db, workflowId);
 		if (!workflow) {
 			return json({ error: 'Workflow not found' }, { status: 404 });
@@ -67,7 +68,7 @@ export const GET: RequestHandler = async ({ url, platform, locals }) => {
 };
 
 export const POST: RequestHandler = async ({ request, platform, locals }) => {
-	const dbErr = requireDb(platform?.env as Record<string, unknown> | undefined);
+	const dbErr = requireDb(getEnv(platform) as unknown as Record<string, unknown> | undefined);
 	if (dbErr) return dbErr;
 
 	const actor = getActor(locals);
@@ -100,7 +101,7 @@ export const POST: RequestHandler = async ({ request, platform, locals }) => {
 	}
 
 	try {
-		const db = createDbClient(platform!.env.DB);
+		const db = createDbClient(getEnv(platform).DB);
 
 		// If this delegation is scoped to a parent workflow, verify the caller
 		// owns it. Ad-hoc delegations (no parent workflow) only require auth.

@@ -47,6 +47,7 @@ import {
 	requireResourceOwner
 } from '$lib/server/auth-lanes';
 import { createLogger } from '$lib/utils/logger';
+import { getEnv } from '$lib/server/env';
 
 const log = createLogger(undefined, 'api-admin-billing');
 
@@ -54,7 +55,7 @@ export const GET: RequestHandler = async ({ url, platform, locals }) => {
 	const actor = getActor(locals);
 	requireApiKeyOrAdmin(actor, { log, fn: 'GET' });
 
-	if (!platform?.env?.DB) {
+	if (!getEnv(platform)?.DB) {
 		return json({ error: 'Database binding unavailable' }, { status: 503 });
 	}
 
@@ -63,7 +64,7 @@ export const GET: RequestHandler = async ({ url, platform, locals }) => {
 		return json({ error: 'keyId query parameter is required' }, { status: 400 });
 	}
 
-	const db = createDbClient(platform.env.DB);
+	const db = createDbClient(getEnv(platform).DB);
 
 	const targetKey = await getDevApiKeyById(db, keyId);
 	if (!targetKey) throw error(404, 'not_found');
@@ -103,7 +104,7 @@ export const POST: RequestHandler = async ({ request, platform, locals }) => {
 	const actor = getActor(locals);
 	requireAdminRole(actor, { log, fn: 'POST' });
 
-	if (!platform?.env?.DB) {
+	if (!getEnv(platform)?.DB) {
 		return json({ error: 'Database binding unavailable' }, { status: 503 });
 	}
 
@@ -125,7 +126,7 @@ export const POST: RequestHandler = async ({ request, platform, locals }) => {
 		return json({ error: 'periodId is required and must be a string' }, { status: 400 });
 	}
 
-	const db = createDbClient(platform.env.DB);
+	const db = createDbClient(getEnv(platform).DB);
 
 	try {
 		const result = await closePeriod(db, body.periodId);

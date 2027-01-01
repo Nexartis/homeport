@@ -2,7 +2,7 @@
 	import { page } from '$app/state';
 	import { Terminal, Calendar, Clock, Rocket, Code, Network, Cpu, Server } from 'lucide-svelte';
 	import { fade, fly } from 'svelte/transition';
-	import { browser } from '$app/environment';
+	import { browser } from '$app/env';
 </script>
 
 <svelte:head>

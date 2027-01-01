@@ -13,6 +13,7 @@
 import { json } from '@sveltejs/kit';
 import { resolveSecret } from '$lib/utils/resolve-secret';
 import { kvFallback, SECRET_KEYS } from '$lib/utils/node-secrets';
+import { getEnv } from '$lib/server/env';
 
 /** Constant-time string comparison to prevent timing attacks on secret comparison. */
 function timingSafeEqual(a: string, b: string): boolean {
@@ -36,9 +37,10 @@ export async function requireCronAuth(
 	request: Request,
 	platform: App.Platform | undefined
 ): Promise<Response | null> {
+	const env = getEnv(platform);
 	const cronToken = await resolveSecret(
-		platform?.env?.CRON_AUTH_TOKEN,
-		kvFallback(platform?.env ?? {}, SECRET_KEYS.CRON_AUTH_TOKEN)
+		env?.CRON_AUTH_TOKEN,
+		kvFallback(env ?? {}, SECRET_KEYS.CRON_AUTH_TOKEN)
 	);
 	if (!cronToken) {
 		return json({ error: 'CRON_AUTH_TOKEN not configured' }, { status: 500 });
@@ -61,9 +63,10 @@ export async function requireFederationAdmin(
 	request: Request,
 	platform: App.Platform | undefined
 ): Promise<Response | null> {
+	const env = getEnv(platform);
 	const adminKey = await resolveSecret(
-		platform?.env?.NANDA_FEDERATION_ADMIN_KEY,
-		kvFallback(platform?.env ?? {}, SECRET_KEYS.FEDERATION_ADMIN_KEY)
+		env?.NANDA_FEDERATION_ADMIN_KEY,
+		kvFallback(env ?? {}, SECRET_KEYS.FEDERATION_ADMIN_KEY)
 	);
 	if (!adminKey) {
 		return json({ error: 'Federation admin key not configured' }, { status: 503 });

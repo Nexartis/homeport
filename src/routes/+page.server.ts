@@ -9,9 +9,10 @@
 import type { PageServerLoad } from './$types';
 import { createDbClient } from '$lib/db/client';
 import { isYanezEnabled } from '$lib/services/yanez/service';
+import { getEnv } from '$lib/server/env';
 
 export const load: PageServerLoad = async ({ platform }) => {
-	const env = platform?.env;
+	const env = getEnv(platform);
 	const d1 = env?.DB;
 	let yanezEnabled = false;
 	if (d1) {

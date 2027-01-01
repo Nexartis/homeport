@@ -65,6 +65,7 @@ import { listWorkflowsByOwner, listWorkflowsByStatus } from '$lib/db/repositorie
 import { createLogger } from '$lib/utils/logger';
 import { getActor, requireAuthenticated } from '$lib/server/auth-lanes';
 import { isAdmin } from '$lib/server/roles';
+import { getEnv } from '$lib/server/env';
 
 const log = createLogger(undefined, 'api-orchestration');
 
@@ -73,7 +74,7 @@ function callerOwnerId(actor: Exclude<ReturnType<typeof getActor>, { kind: 'anon
 }
 
 export const GET: RequestHandler = async ({ url, platform, locals }) => {
-	if (!platform?.env?.DB) {
+	if (!getEnv(platform)?.DB) {
 		return json({ error: 'Database binding unavailable' }, { status: 503 });
 	}
 
@@ -83,7 +84,7 @@ export const GET: RequestHandler = async ({ url, platform, locals }) => {
 	const status = url.searchParams.get('status');
 
 	try {
-		const db = createDbClient(platform.env.DB);
+		const db = createDbClient(getEnv(platform).DB);
 		const adminBypass = actor.kind === 'session' && isAdmin(actor.user);
 
 		if (status) {
@@ -108,7 +109,7 @@ export const GET: RequestHandler = async ({ url, platform, locals }) => {
 };
 
 export const POST: RequestHandler = async ({ request, platform, locals }) => {
-	if (!platform?.env?.DB) {
+	if (!getEnv(platform)?.DB) {
 		return json({ error: 'Database binding unavailable' }, { status: 503 });
 	}
 
@@ -142,7 +143,7 @@ export const POST: RequestHandler = async ({ request, platform, locals }) => {
 	const ownerId = callerOwnerId(actor);
 
 	try {
-		const db = createDbClient(platform.env.DB);
+		const db = createDbClient(getEnv(platform).DB);
 
 		const input: CreateWorkflowInput = {
 			name: body.name,

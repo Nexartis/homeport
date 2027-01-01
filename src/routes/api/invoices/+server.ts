@@ -53,6 +53,7 @@ import { generateInvoice, listInvoicesForKey } from '$lib/services/billing/invoi
 import { parseJsonBody, requireDb } from '$lib/utils/request-helpers';
 import { createLogger } from '$lib/utils/logger';
 import { getActor, requireAuthenticated, requireResourceOwner } from '$lib/server/auth-lanes';
+import { getEnv } from '$lib/server/env';
 
 const log = createLogger(undefined, 'api-invoices');
 
@@ -60,7 +61,7 @@ export const GET: RequestHandler = async ({ url, platform, locals }) => {
 	const actor = getActor(locals);
 	requireAuthenticated(actor, { log, fn: 'GET' });
 
-	const dbErr = requireDb(platform?.env as Record<string, unknown> | undefined);
+	const dbErr = requireDb(getEnv(platform) as unknown as Record<string, unknown> | undefined);
 	if (dbErr) return dbErr;
 
 	const keyId = url.searchParams.get('keyId');
@@ -69,7 +70,7 @@ export const GET: RequestHandler = async ({ url, platform, locals }) => {
 	}
 
 	try {
-		const db = createDbClient(platform!.env.DB);
+		const db = createDbClient(getEnv(platform).DB);
 
 		// Enforce ownership: only the key's owner (or an admin) may list.
 		const devKey = await getDevApiKeyById(db, keyId);
@@ -100,7 +101,7 @@ export const POST: RequestHandler = async ({ request, platform, locals }) => {
 	const actor = getActor(locals);
 	requireAuthenticated(actor, { log, fn: 'POST' });
 
-	const dbErr = requireDb(platform?.env as Record<string, unknown> | undefined);
+	const dbErr = requireDb(getEnv(platform) as unknown as Record<string, unknown> | undefined);
 	if (dbErr) return dbErr;
 
 	const [body, parseErr] = await parseJsonBody<{
@@ -122,7 +123,7 @@ export const POST: RequestHandler = async ({ request, platform, locals }) => {
 	}
 
 	try {
-		const db = createDbClient(platform!.env.DB);
+		const db = createDbClient(getEnv(platform).DB);
 
 		// Ownership: caller must own the target key (or be an admin session).
 		const devKey = await getDevApiKeyById(db, body.key_id);
@@ -148,7 +149,7 @@ export const POST: RequestHandler = async ({ request, platform, locals }) => {
 				lineItems,
 				overageCallCount: body.overage_call_count
 			},
-			platform!.env as import('$lib/types').Env
+			getEnv(platform) as import('$lib/types').Env
 		);
 
 		return json(

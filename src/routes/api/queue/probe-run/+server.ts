@@ -48,6 +48,7 @@ import { getRecentProbeRun, getRecentReputationSnapshot } from '$lib/db/reposito
 import { runProbe, computeReputation } from '$lib/services/observer/service';
 import { createLogger } from '$lib/utils/logger';
 import { requireCronAuth } from '$lib/middleware/auth-guards';
+import { getEnv } from '$lib/server/env';
 
 const log = createLogger(undefined, 'queue-probe-run');
 
@@ -55,7 +56,7 @@ const log = createLogger(undefined, 'queue-probe-run');
 const IDEMPOTENCY_WINDOW_SEC = 300;
 
 export const POST: RequestHandler = async ({ request, platform }) => {
-	const env = platform?.env;
+	const env = getEnv(platform);
 
 	// Auth: only allow internal calls
 	const denied = await requireCronAuth(request, platform);

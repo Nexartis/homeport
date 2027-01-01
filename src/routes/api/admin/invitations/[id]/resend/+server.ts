@@ -10,6 +10,7 @@ import { appendAudit } from '$lib/db/repositories';
 import { getActor, requireAdminRole, requireSiteOwner } from '$lib/server/auth-lanes';
 import { auditContext, resolveBaseUrl } from '$lib/server/audit-helpers';
 import { createLogger } from '$lib/utils/logger';
+import { getEnv } from '$lib/server/env';
 
 const log = createLogger(undefined, 'api-admin-invitations-resend');
 
@@ -17,12 +18,12 @@ export const POST: RequestHandler = async (event) => {
 	const { platform, locals, params } = event;
 	const actor = getActor(locals);
 	requireAdminRole(actor, { log, fn: 'POST' });
-	const d1 = platform?.env?.DB;
+	const d1 = getEnv(platform)?.DB;
 	if (!d1) return json({ error: 'Database not available' }, { status: 503 });
 
 	const db = createDbClient(d1);
 	const settings = await getSettings(db);
-	const envOwnerEmail = (platform?.env as { SITE_OWNER_EMAIL?: string } | undefined)
+	const envOwnerEmail = (getEnv(platform) as { SITE_OWNER_EMAIL?: string } | undefined)
 		?.SITE_OWNER_EMAIL;
 	requireSiteOwner(actor, settings.ownerEmail, envOwnerEmail, { log, fn: 'POST' });
 
@@ -33,7 +34,7 @@ export const POST: RequestHandler = async (event) => {
 	const ctx = auditContext(event);
 
 	try {
-		const result = await resendInvitation(db, platform!.env, id, baseUrl);
+		const result = await resendInvitation(db, getEnv(platform), id, baseUrl);
 		await appendAudit(db, {
 			eventType: 'invitation.resent',
 			...ctx,

@@ -21,9 +21,10 @@ import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { getRevocationList } from '$lib/services/certifier/revocation';
 import { createDbClient } from '$lib/db/client';
+import { getEnv } from '$lib/server/env';
 
 export const GET: RequestHandler = async ({ platform }) => {
-	const env = platform!.env;
+	const env = getEnv(platform);
 	const db = createDbClient(env.DB);
 	const list = await getRevocationList(db, env.NANDA_REGISTRY_URL);
 	return json(list, {

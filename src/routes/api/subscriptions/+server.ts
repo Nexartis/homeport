@@ -43,6 +43,7 @@ import type { SubscriptionPlan } from '$lib/types/subscriptions';
 import { parseJsonBody, requireDb } from '$lib/utils/request-helpers';
 import { createLogger } from '$lib/utils/logger';
 import { getActor, requireAuthenticated, requireResourceOwner } from '$lib/server/auth-lanes';
+import { getEnv } from '$lib/server/env';
 
 const log = createLogger(undefined, 'api-subscriptions');
 
@@ -54,7 +55,7 @@ function actorOwnerId(actor: Exclude<ReturnType<typeof getActor>, { kind: 'anony
 }
 
 export const GET: RequestHandler = async ({ url, platform, locals }) => {
-	const dbErr = requireDb(platform?.env as Record<string, unknown> | undefined);
+	const dbErr = requireDb(getEnv(platform) as unknown as Record<string, unknown> | undefined);
 	if (dbErr) return dbErr;
 
 	const actor = getActor(locals);
@@ -66,7 +67,7 @@ export const GET: RequestHandler = async ({ url, platform, locals }) => {
 	}
 
 	try {
-		const db = createDbClient(platform!.env.DB);
+		const db = createDbClient(getEnv(platform).DB);
 
 		// Caller must own the developer key they are querying; prevents probing
 		// subscription existence on other tenants' keys.
@@ -98,7 +99,7 @@ export const GET: RequestHandler = async ({ url, platform, locals }) => {
 };
 
 export const POST: RequestHandler = async ({ request, platform, locals }) => {
-	const dbErr = requireDb(platform?.env as Record<string, unknown> | undefined);
+	const dbErr = requireDb(getEnv(platform) as unknown as Record<string, unknown> | undefined);
 	if (dbErr) return dbErr;
 
 	const actor = getActor(locals);
@@ -115,7 +116,7 @@ export const POST: RequestHandler = async ({ request, platform, locals }) => {
 	}
 
 	try {
-		const db = createDbClient(platform!.env.DB);
+		const db = createDbClient(getEnv(platform).DB);
 
 		// Caller must own the developer key being subscribed. Without this check
 		// any authenticated tenant could drain another tenant's wallet by passing
@@ -130,7 +131,7 @@ export const POST: RequestHandler = async ({ request, platform, locals }) => {
 			db,
 			body.key_id,
 			body.plan as SubscriptionPlan,
-			platform!.env as import('$lib/types').Env,
+			getEnv(platform) as import('$lib/types').Env,
 			actorOwnerId(actor)
 		);
 

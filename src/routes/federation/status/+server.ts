@@ -16,11 +16,12 @@ import { getFederationStatus, getFederationV2Status } from '$lib/services/federa
 import { createDbClient } from '$lib/db/client';
 import { requireFederationAdmin } from '$lib/middleware/auth-guards';
 import { importSigningKey } from '$lib/crypto/sign-agent';
+import { getEnv } from '$lib/server/env';
 
 export const GET: RequestHandler = async ({ request, platform }) => {
 	const denied = await requireFederationAdmin(request, platform);
 	if (denied) return denied;
-	const env = platform!.env;
+	const env = getEnv(platform);
 	const db = createDbClient(env.DB);
 
 	const v1Status = await getFederationStatus(db);

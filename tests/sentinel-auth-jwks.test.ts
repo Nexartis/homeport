@@ -73,6 +73,13 @@ function makeCookies(initial: Record<string, string>): Cookies {
 		delete: (name: string) => {
 			store.delete(name);
 		},
+		parse: (str: string) => {
+			const [pair] = str.split(';');
+			const eq = pair.indexOf('=');
+			return eq >= 0
+				? { name: pair.slice(0, eq).trim(), value: pair.slice(eq + 1).trim() }
+				: { name: pair.trim(), value: '' };
+		},
 		serialize: (name: string, value: string) => `${name}=${value}`
 	};
 }

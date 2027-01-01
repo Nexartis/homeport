@@ -53,9 +53,10 @@ import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { createDbClient } from '$lib/db/client';
 import { handleMcpRequest } from '$lib/mcp/handler';
+import { getEnv } from '$lib/server/env';
 
 export const POST: RequestHandler = async ({ request, platform, locals }) => {
-	const env = platform!.env;
+	const env = getEnv(platform);
 
 	// Try to extract the JSON-RPC id so early errors can echo it back.
 	let reqId: string | number | null = null;

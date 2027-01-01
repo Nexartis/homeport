@@ -8,11 +8,12 @@ import { createDbClient } from '$lib/db/client';
 import { agentAddrs, agentFacts, clients } from '$lib/db/schema';
 import { desc, count, eq, ne, sql } from 'drizzle-orm';
 import { createLogger } from '$lib/utils/logger';
+import { getEnv } from '$lib/server/env';
 
 const log = createLogger(undefined, 'admin-registry');
 
 export const load: PageServerLoad = async ({ platform }) => {
-	const d1 = platform?.env?.DB;
+	const d1 = getEnv(platform)?.DB;
 	if (!d1) return { items: [], clients: 0, stats: null };
 
 	const db = createDbClient(d1);

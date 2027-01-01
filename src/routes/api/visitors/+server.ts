@@ -31,6 +31,7 @@ import { createLogger } from '$lib/utils/logger';
 import { sql } from 'drizzle-orm';
 
 import { EMAIL_REGEX } from '$lib/utils/validation';
+import { getEnv } from '$lib/server/env';
 
 const log = createLogger(undefined, 'visitors-api');
 
@@ -54,13 +55,13 @@ export const POST: RequestHandler = async ({ request, platform, getClientAddress
 		}
 	}
 
-	const d1 = platform?.env?.DB;
+	const d1 = getEnv(platform)?.DB;
 	if (!d1) {
 		return json({ error: 'Database not available' }, { status: 503 });
 	}
 
 	// --- Rate limiting via KV ---
-	const kv = platform?.env?.NANDA_NODE_CACHE;
+	const kv = getEnv(platform)?.NANDA_NODE_CACHE;
 	if (kv) {
 		try {
 			const ip = getClientAddress();

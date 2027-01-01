@@ -14,7 +14,7 @@
 		RefreshCcw
 	} from 'lucide-svelte';
 	import { fade, fly } from 'svelte/transition';
-	import { browser } from '$app/environment';
+	import { browser } from '$app/env';
 	import BanditSelector from '$lib/components/BanditSelector.svelte';
 	import LifecycleFlow from '$lib/components/LifecycleFlow.svelte';
 </script>

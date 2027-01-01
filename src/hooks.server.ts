@@ -12,7 +12,7 @@
  *  8. Resolve + CORS
  *  9. Security headers
  */
-import type { Handle } from '@sveltejs/kit';
+import type { Handle } from '@sveltejs/kit/hooks';
 import { checkRateLimit, rateLimitResponse } from '$lib/middleware/rate-limit';
 import { validateSessionFromCookies, COOKIE_NAMES, clearAuthCookies } from '$lib/auth/hooks';
 import { createLogger } from '$lib/utils/logger';
@@ -20,6 +20,7 @@ import { createDbClient } from '$lib/db/client';
 import { validateDevApiKey, incrementDevKeyUsage } from '$lib/db/repositories';
 import { areKeysInitialized } from '$lib/services/key-management';
 import { isLoginAllowed } from '$lib/services/node-settings';
+import { getEnv, scheduleWaitUntil } from '$lib/server/env';
 
 const log = createLogger(undefined, 'hooks');
 
@@ -52,7 +53,8 @@ function buildCorsHeaders(
 		CORS_ALLOWED_ORIGINS?: string;
 		NANDA_PROD_ORIGINS?: string;
 		VITE_BASE_URL?: string;
-	}
+	},
+	detectedBaseUrl?: string
 ): Record<string, string> {
 	const environment = env?.ENVIRONMENT ?? 'development';
 	const baseHeaders: Record<string, string> = {
@@ -65,7 +67,11 @@ function buildCorsHeaders(
 	}
 	let origin: string | null = '*';
 	if (environment === 'production') {
-		const allowedStr = env?.CORS_ALLOWED_ORIGINS || env?.NANDA_PROD_ORIGINS || env?.VITE_BASE_URL;
+		const allowedStr =
+			env?.CORS_ALLOWED_ORIGINS ||
+			env?.NANDA_PROD_ORIGINS ||
+			detectedBaseUrl ||
+			env?.VITE_BASE_URL;
 		const allowed = allowedStr
 			? allowedStr
 					.split(',')
@@ -139,31 +145,79 @@ function addCors(response: Response, corsHeaders: Record<string, string>): Respo
 const PROTECTED_ROUTES = ['/admin', '/api/admin'];
 
 export const handle: Handle = async ({ event, resolve }) => {
+	const env = getEnv(event.platform);
+
 	// =========================================================================
 	// 1. RUNTIME URL DETECTION (must run BEFORE CORS so the CORS fallback
-	//    chain can see the freshly-detected VITE_BASE_URL for Workers for
-	//    Platforms tenants that rely on it as their only origin source)
+	//    chain can see the freshly-detected origin for Workers for Platforms
+	//    tenants without mutating immutable cloudflare:workers env)
 	// =========================================================================
-	if (event.platform?.env) {
-		const url = new URL(event.request.url);
-		const detectedBaseUrl = `${url.protocol}//${url.host}`;
-		event.platform.env.VITE_BASE_URL = detectedBaseUrl;
-	}
+	const requestUrl = new URL(event.request.url);
+	const detectedBaseUrl = `${requestUrl.protocol}//${requestUrl.host}`;
+	event.locals.baseUrl = detectedBaseUrl;
 
 	// =========================================================================
 	// 2. CORS PREFLIGHT
 	// =========================================================================
-	const corsHeaders = buildCorsHeaders(event.request, event.platform?.env);
+	const corsHeaders = buildCorsHeaders(event.request, env, detectedBaseUrl);
 	if (event.request.method === 'OPTIONS') {
 		return new Response(null, { status: 204, headers: corsHeaders });
+	}
+
+	// =========================================================================
+	// 2.5. BROWSER CSRF GUARD (replaces SvelteKit 3.x's built-in check which
+	//      rejects headless POST/DELETE API calls that omit Content-Type and
+	//      Origin). Blocks cross-site/same-site browser form & simple mutating
+	//      requests whenever a browser sends a mismatched Origin or non-same-origin
+	//      Sec-Fetch-Site header. Cookie-less Authorization: Bearer API calls with
+	//      no Content-Type (e.g. bodyless DELETE) require CORS preflight in browsers
+	//      and are allowed through to Bearer auth.
+	// =========================================================================
+	const method = event.request.method.toUpperCase();
+	if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(method)) {
+		const rawContentType = (event.request.headers.get('content-type') ?? '')
+			.split(';')[0]
+			.trim()
+			.toLowerCase();
+		const isSimpleOrMissingContentType =
+			!rawContentType ||
+			rawContentType === 'application/x-www-form-urlencoded' ||
+			rawContentType === 'multipart/form-data' ||
+			rawContentType === 'text/plain' ||
+			rawContentType === 'text/ping' ||
+			rawContentType === 'application/x-sveltekit-formdata';
+		const isCookielessBearerApi =
+			!rawContentType &&
+			/^Bearer\s+/i.test(event.request.headers.get('authorization') ?? '') &&
+			!event.request.headers.has('cookie');
+		if (isSimpleOrMissingContentType && !isCookielessBearerApi) {
+			const reqOrigin = event.request.headers.get('origin');
+			const secFetchSite =
+				event.request.headers.get('sec-fetch-site')?.trim().toLowerCase() ?? null;
+			const crossOriginHeader = reqOrigin !== null && reqOrigin !== detectedBaseUrl;
+			const nonSameOriginFetch = secFetchSite !== null && secFetchSite !== 'same-origin';
+			if (crossOriginHeader || nonSameOriginFetch) {
+				const message = `Cross-site ${method} form submissions are forbidden`;
+				if (event.request.headers.get('accept') === 'application/json') {
+					return addCors(
+						new Response(JSON.stringify({ message }), {
+							status: 403,
+							headers: { 'Content-Type': 'application/json' }
+						}),
+						corsHeaders
+					);
+				}
+				return addCors(new Response(message, { status: 403 }), corsHeaders);
+			}
+		}
 	}
 
 	// =========================================================================
 	// 3. RATE LIMITING (preserved exactly from original)
 	// =========================================================================
 	const { pathname } = event.url;
-	if (isApiRoute(pathname) && event.platform?.env?.NANDA_NODE_CACHE) {
-		const rl = await checkRateLimit(event.platform.env.NANDA_NODE_CACHE, event.request);
+	if (isApiRoute(pathname) && env?.NANDA_NODE_CACHE) {
+		const rl = await checkRateLimit(env.NANDA_NODE_CACHE, event.request);
 		if (!rl.allowed) {
 			return addCors(rateLimitResponse(rl), corsHeaders);
 		}
@@ -179,11 +233,11 @@ export const handle: Handle = async ({ event, resolve }) => {
 	// 5. BEARER TOKEN AUTH (API Key for developer program — nanda_ prefix)
 	// =========================================================================
 	const authHeader = event.request.headers.get('Authorization');
-	if (authHeader && /^Bearer /i.test(authHeader) && event.platform?.env?.DB) {
+	if (authHeader && /^Bearer /i.test(authHeader) && env?.DB) {
 		const rawKey = authHeader.slice(7).trim();
 		if (rawKey.startsWith('nanda_')) {
 			try {
-				const db = createDbClient(event.platform.env.DB);
+				const db = createDbClient(env.DB);
 				let result = await validateDevApiKey(db, rawKey);
 
 				// Rate-limited key → 429 on API routes; ignore on non-API pages
@@ -241,10 +295,9 @@ export const handle: Handle = async ({ event, resolve }) => {
 						scopes: parsedScopes
 					};
 					// Increment usage counter in the background
-					if (event.platform.context) {
-						event.platform.context.waitUntil(incrementDevKeyUsage(db, result.id));
-					} else {
-						await incrementDevKeyUsage(db, result.id);
+					const pending = scheduleWaitUntil(incrementDevKeyUsage(db, result.id), event.platform);
+					if (pending) {
+						await pending;
 					}
 				}
 			} catch (err) {
@@ -261,19 +314,24 @@ export const handle: Handle = async ({ event, resolve }) => {
 	// =========================================================================
 	if (!event.locals.apiKey) {
 		try {
-			const user = await validateSessionFromCookies(event.cookies, event.platform, event.fetch);
+			const user = await validateSessionFromCookies(
+				event.cookies,
+				event.platform,
+				event.fetch,
+				event.locals.baseUrl
+			);
 			if (user) {
 				// ── Login-gate validation (Launch Roadmap §4.3) ───────────
 				// Delegates to NodeSettingsService.isLoginAllowed which enforces
 				// the configured auth mode (solo / invite / open) and the owner
 				// email. Falls back to SITE_OWNER_EMAIL when D1 or settings are
 				// unavailable (pre-migration / Pegasus bootstrap).
-				const ownerEmail = event.platform?.env?.SITE_OWNER_EMAIL;
+				const ownerEmail = env?.SITE_OWNER_EMAIL;
 				let allowedRole: 'admin' | 'developer' | 'viewer' | null = null;
 				let allowed = false;
-				if (event.platform?.env?.DB && user.email) {
+				if (env?.DB && user.email) {
 					try {
-						const db = createDbClient(event.platform.env.DB);
+						const db = createDbClient(env.DB);
 						const gate = await isLoginAllowed(db, user.email, ownerEmail);
 						allowed = gate.ok;
 						allowedRole = gate.role ?? null;
@@ -349,7 +407,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 	// endpoints return 503 and admin pages redirect to /admin/keys.
 	// Skips: /health, /admin/keys, /api/admin/keys, /auth, static assets.
 	// =========================================================================
-	const kv = event.platform?.env?.NANDA_NODE_CACHE;
+	const kv = env?.NANDA_NODE_CACHE;
 	if (kv) {
 		// Paths that must work even when keys aren't initialized:
 		// - /admin/keys (+ API) → the setup page itself

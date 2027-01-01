@@ -15,6 +15,7 @@ import { getAgentUrl } from '$lib/db/repositories/registry';
 import { SwitchboardService } from '$lib/services/switchboard';
 import { getActor, requireApiKeyOrAdmin } from '$lib/server/auth-lanes';
 import { createLogger } from '$lib/utils/logger';
+import { getEnv } from '$lib/server/env';
 
 const log = createLogger(undefined, 'switchboard-api');
 
@@ -22,7 +23,7 @@ export const POST: RequestHandler = async ({ request, platform, locals }) => {
 	const actor = getActor(locals);
 	requireApiKeyOrAdmin(actor, { log, fn: 'POST resync' });
 
-	const env = platform!.env;
+	const env = getEnv(platform);
 	const db = createDbClient(env.DB);
 
 	let body: Record<string, unknown>;

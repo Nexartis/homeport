@@ -65,11 +65,12 @@ import {
 import { updateWorkflowDag } from '$lib/services/orchestration';
 import { createLogger } from '$lib/utils/logger';
 import { getActor, requireAuthenticated, requireResourceOwner } from '$lib/server/auth-lanes';
+import { getEnv } from '$lib/server/env';
 
 const log = createLogger(undefined, 'api-orchestration-id');
 
 export const GET: RequestHandler = async ({ params, platform, locals }) => {
-	if (!platform?.env?.DB) {
+	if (!getEnv(platform)?.DB) {
 		return json({ error: 'Database binding unavailable' }, { status: 503 });
 	}
 
@@ -77,7 +78,7 @@ export const GET: RequestHandler = async ({ params, platform, locals }) => {
 	requireAuthenticated(actor, { log, fn: 'GET' });
 
 	try {
-		const db = createDbClient(platform.env.DB);
+		const db = createDbClient(getEnv(platform).DB);
 		const workflow = await getWorkflowById(db, params.id);
 		if (!workflow) {
 			return json({ error: 'Workflow not found' }, { status: 404 });
@@ -107,7 +108,7 @@ export const GET: RequestHandler = async ({ params, platform, locals }) => {
 };
 
 export const PATCH: RequestHandler = async ({ params, request, platform, locals }) => {
-	if (!platform?.env?.DB) {
+	if (!getEnv(platform)?.DB) {
 		return json({ error: 'Database binding unavailable' }, { status: 503 });
 	}
 
@@ -134,7 +135,7 @@ export const PATCH: RequestHandler = async ({ params, request, platform, locals 
 	}
 
 	try {
-		const db = createDbClient(platform.env.DB);
+		const db = createDbClient(getEnv(platform).DB);
 
 		const existing = await getWorkflowById(db, params.id);
 		if (!existing) {
@@ -189,7 +190,7 @@ export const PATCH: RequestHandler = async ({ params, request, platform, locals 
 };
 
 export const DELETE: RequestHandler = async ({ params, platform, locals }) => {
-	if (!platform?.env?.DB) {
+	if (!getEnv(platform)?.DB) {
 		return json({ error: 'Database binding unavailable' }, { status: 503 });
 	}
 
@@ -197,7 +198,7 @@ export const DELETE: RequestHandler = async ({ params, platform, locals }) => {
 	requireAuthenticated(actor, { log, fn: 'DELETE' });
 
 	try {
-		const db = createDbClient(platform.env.DB);
+		const db = createDbClient(getEnv(platform).DB);
 		const workflow = await getWorkflowById(db, params.id);
 		if (!workflow) {
 			return json({ error: 'Workflow not found' }, { status: 404 });

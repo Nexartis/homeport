@@ -52,9 +52,10 @@ import type { RequestHandler } from './$types';
 import { createDbClient } from '$lib/db/client';
 import { ResolverService } from '$lib/services/resolver';
 import type { ResolutionContext } from '$lib/types/resolver';
+import { getEnv } from '$lib/server/env';
 
 export const POST: RequestHandler = async ({ request, platform }) => {
-	const db = createDbClient(platform!.env.DB);
+	const db = createDbClient(getEnv(platform).DB);
 
 	let body: { agent_id?: string; context?: ResolutionContext };
 	try {

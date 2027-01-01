@@ -33,13 +33,14 @@ import type { RequestHandler } from './$types';
 import { createDbClient } from '$lib/db/client';
 import { getLatestReputations } from '$lib/db/repositories';
 import { computeTrustBadge, type TrustBadgeTier } from '$lib/services/observer/trust-badges';
+import { getEnv } from '$lib/server/env';
 
 export const GET: RequestHandler = async ({ url, platform }) => {
-	if (!platform?.env?.DB) {
+	if (!getEnv(platform)?.DB) {
 		return json({ error: 'Database binding unavailable' }, { status: 503 });
 	}
 
-	const db = createDbClient(platform.env.DB);
+	const db = createDbClient(getEnv(platform).DB);
 	const agentFilter = url.searchParams.get('agent')?.trim() || null;
 
 	// Badge computation uses cert_score from reputation_snapshots (the Observer's

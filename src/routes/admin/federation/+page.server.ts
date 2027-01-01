@@ -14,11 +14,12 @@ import { importSigningKey } from '$lib/crypto/sign-agent';
 import { getAllExternalRegistries } from '$lib/services/external-registry/bridge';
 import { agentAddrs } from '$lib/db/schema';
 import { createLogger } from '$lib/utils/logger';
+import { getEnv } from '$lib/server/env';
 
 const log = createLogger(undefined, 'admin-federation');
 
 export const load: PageServerLoad = async ({ platform }) => {
-	const d1 = platform?.env?.DB;
+	const d1 = getEnv(platform)?.DB;
 	if (!d1) {
 		return {
 			nodeId: 'unknown',
@@ -33,7 +34,7 @@ export const load: PageServerLoad = async ({ platform }) => {
 		};
 	}
 
-	const env = platform.env;
+	const env = getEnv(platform);
 	const db = createDbClient(d1);
 
 	try {

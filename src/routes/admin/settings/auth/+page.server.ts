@@ -6,9 +6,10 @@ import type { PageServerLoad } from './$types';
 import { createDbClient } from '$lib/db/client';
 import { getSettings } from '$lib/services/node-settings';
 import { listAudit } from '$lib/db/repositories';
+import { getEnv } from '$lib/server/env';
 
 export const load: PageServerLoad = async ({ platform }) => {
-	const d1 = platform?.env?.DB;
+	const d1 = getEnv(platform)?.DB;
 	if (!d1) {
 		return { settings: null, auditEvents: [], dbAvailable: false };
 	}

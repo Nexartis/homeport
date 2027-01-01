@@ -2,7 +2,8 @@ node_modules/
 dist/
 .wrangler/
 .svelte-kit/
-build/
+.cloudflare/
+/build
 .dev.vars
 *.log
 .DS_Store

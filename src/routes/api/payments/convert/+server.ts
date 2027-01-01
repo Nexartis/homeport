@@ -8,10 +8,11 @@
 import { json, type RequestHandler } from '@sveltejs/kit';
 import { convertAmount, getExchangeRate } from '$lib/services/payment/exchange-rates';
 import { markPublic } from '$lib/server/auth-lanes';
+import { getEnv } from '$lib/server/env';
 
 export const POST: RequestHandler = async ({ request, platform }) => {
 	markPublic({ reason: 'stateless currency conversion — no side effects, no sensitive data' });
-	const env = platform!.env;
+	const env = getEnv(platform);
 
 	let body: Record<string, unknown>;
 	try {

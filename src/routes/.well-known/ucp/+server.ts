@@ -23,9 +23,10 @@ import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import type { UcpManifest } from '$lib/types/ucp';
 import { getCapabilities } from '$lib/ucp/schemas';
+import { getEnv } from '$lib/server/env';
 
 export const GET: RequestHandler = async ({ platform }) => {
-	const env = platform!.env;
+	const env = getEnv(platform);
 	const baseUrl = env.NANDA_REGISTRY_URL;
 
 	const manifest: UcpManifest = {

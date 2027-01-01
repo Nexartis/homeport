@@ -39,13 +39,14 @@ import {
 import { emitEvent } from '$lib/services/orchestration';
 import { createLogger } from '$lib/utils/logger';
 import { getActor, requireAuthenticated, requireResourceOwner } from '$lib/server/auth-lanes';
+import { getEnv } from '$lib/server/env';
 
 const log = createLogger(undefined, 'api-orchestration-cancel-run');
 
 const CANCELLABLE_STATUSES = new Set(['pending', 'running']);
 
 export const POST: RequestHandler = async ({ params, platform, locals }) => {
-	if (!platform?.env?.DB) {
+	if (!getEnv(platform)?.DB) {
 		return json({ error: 'Database binding unavailable' }, { status: 503 });
 	}
 
@@ -55,7 +56,7 @@ export const POST: RequestHandler = async ({ params, platform, locals }) => {
 	const { runId } = params;
 
 	try {
-		const db = createDbClient(platform.env.DB);
+		const db = createDbClient(getEnv(platform).DB);
 		const run = await getWorkflowRunById(db, runId);
 
 		if (!run) {

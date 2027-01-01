@@ -52,11 +52,12 @@ import { createDbClient } from '$lib/db/client';
 import { processWebhookDelivery } from '$lib/services/webhooks/delivery';
 import { createLogger } from '$lib/utils/logger';
 import { requireCronAuth } from '$lib/middleware/auth-guards';
+import { getEnv } from '$lib/server/env';
 
 const log = createLogger(undefined, 'webhook-deliver');
 
 export const POST: RequestHandler = async ({ request, platform }) => {
-	const env = platform?.env;
+	const env = getEnv(platform);
 
 	// Auth: only allow internal calls
 	const denied = await requireCronAuth(request, platform);

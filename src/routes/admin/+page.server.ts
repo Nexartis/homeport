@@ -10,11 +10,12 @@ import { complianceDecisions, certJobs, telemetryEvents } from '$lib/db/schema';
 import { desc, gt, sql } from 'drizzle-orm';
 import { createLogger } from '$lib/utils/logger';
 import { areKeysInitialized } from '$lib/services/key-management';
+import { getEnv } from '$lib/server/env';
 
 const log = createLogger(undefined, 'admin-dashboard');
 
 export const load: PageServerLoad = async ({ platform }) => {
-	const kv = platform?.env?.NANDA_NODE_CACHE;
+	const kv = getEnv(platform)?.NANDA_NODE_CACHE;
 	let keysInitialized = true;
 	if (kv) {
 		try {
@@ -24,7 +25,7 @@ export const load: PageServerLoad = async ({ platform }) => {
 		}
 	}
 
-	const d1 = platform?.env?.DB;
+	const d1 = getEnv(platform)?.DB;
 	if (!d1) return { recentActivity: [], keysInitialized };
 
 	const db = createDbClient(d1);

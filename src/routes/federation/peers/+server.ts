@@ -54,6 +54,7 @@ import { PeerService } from '$lib/services/federation/peers';
 import { validatePeerUrl } from '$lib/services/federation';
 import { requireFederationAdmin } from '$lib/middleware/auth-guards';
 import { createLogger } from '$lib/utils/logger';
+import { getEnv } from '$lib/server/env';
 
 const log = createLogger(undefined, 'federation-peers');
 
@@ -61,7 +62,7 @@ export const GET: RequestHandler = async ({ request, platform }) => {
 	const denied = await requireFederationAdmin(request, platform);
 	if (denied) return denied;
 
-	const env = platform!.env;
+	const env = getEnv(platform);
 	const db = createDbClient(env.DB);
 	const peers = new PeerService(db);
 
@@ -78,7 +79,7 @@ export const POST: RequestHandler = async ({ request, platform }) => {
 	const denied = await requireFederationAdmin(request, platform);
 	if (denied) return denied;
 
-	const env = platform!.env;
+	const env = getEnv(platform);
 	const db = createDbClient(env.DB);
 	const peerService = new PeerService(db);
 

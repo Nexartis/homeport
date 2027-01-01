@@ -61,13 +61,14 @@ import { getSubscriptionById, getSubscriptionEvents } from '$lib/db/repositories
 import type { SubscriptionPlan } from '$lib/types/subscriptions';
 import { createLogger } from '$lib/utils/logger';
 import { getActor, requireAuthenticated, requireResourceOwner } from '$lib/server/auth-lanes';
+import { getEnv } from '$lib/server/env';
 
 const log = createLogger(undefined, 'api-subscriptions-id');
 
 const VALID_PLANS: SubscriptionPlan[] = ['starter', 'pro', 'enterprise'];
 
 export const GET: RequestHandler = async ({ params, platform, locals }) => {
-	if (!platform?.env?.DB) {
+	if (!getEnv(platform)?.DB) {
 		return json({ error: 'Database binding unavailable' }, { status: 503 });
 	}
 
@@ -75,7 +76,7 @@ export const GET: RequestHandler = async ({ params, platform, locals }) => {
 	requireAuthenticated(actor, { log, fn: 'GET' });
 
 	try {
-		const db = createDbClient(platform.env.DB);
+		const db = createDbClient(getEnv(platform).DB);
 		const sub = await getSubscriptionById(db, params.id);
 		if (!sub) {
 			return json({ error: 'Subscription not found' }, { status: 404 });
@@ -95,7 +96,7 @@ export const GET: RequestHandler = async ({ params, platform, locals }) => {
 };
 
 export const PATCH: RequestHandler = async ({ params, request, platform, locals }) => {
-	if (!platform?.env?.DB) {
+	if (!getEnv(platform)?.DB) {
 		return json({ error: 'Database binding unavailable' }, { status: 503 });
 	}
 
@@ -114,7 +115,7 @@ export const PATCH: RequestHandler = async ({ params, request, platform, locals 
 	}
 
 	try {
-		const db = createDbClient(platform.env.DB);
+		const db = createDbClient(getEnv(platform).DB);
 
 		// Enforce ownership on the target subscription before mutating it.
 		const sub = await getSubscriptionById(db, params.id);
@@ -155,7 +156,7 @@ export const PATCH: RequestHandler = async ({ params, request, platform, locals 
 };
 
 export const DELETE: RequestHandler = async ({ params, platform, locals }) => {
-	if (!platform?.env?.DB) {
+	if (!getEnv(platform)?.DB) {
 		return json({ error: 'Database binding unavailable' }, { status: 503 });
 	}
 
@@ -163,7 +164,7 @@ export const DELETE: RequestHandler = async ({ params, platform, locals }) => {
 	requireAuthenticated(actor, { log, fn: 'DELETE' });
 
 	try {
-		const db = createDbClient(platform.env.DB);
+		const db = createDbClient(getEnv(platform).DB);
 
 		const sub = await getSubscriptionById(db, params.id);
 		if (!sub) {

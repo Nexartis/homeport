@@ -43,6 +43,7 @@ import { getFrameworks, seedDefaultFramework } from '$lib/services/trust-framewo
 import { getTrustFrameworkById } from '$lib/db/repositories';
 import { getActor, requireAuthenticated } from '$lib/server/auth-lanes';
 import { createLogger } from '$lib/utils/logger';
+import { getEnv } from '$lib/server/env';
 
 const log = createLogger(undefined, 'api-trust-framework');
 
@@ -50,11 +51,11 @@ export const GET: RequestHandler = async ({ url, platform, locals }) => {
 	const actor = getActor(locals);
 	requireAuthenticated(actor, { log, fn: 'GET' });
 
-	if (!platform?.env?.DB) {
+	if (!getEnv(platform)?.DB) {
 		return json({ error: 'Database binding unavailable' }, { status: 503 });
 	}
 
-	const db = createDbClient(platform.env.DB);
+	const db = createDbClient(getEnv(platform).DB);
 	const frameworkId = url.searchParams.get('id')?.trim() || null;
 
 	try {
@@ -62,7 +63,7 @@ export const GET: RequestHandler = async ({ url, platform, locals }) => {
 		// override so operators can point the framework's governance URL at
 		// their own hosted docs without forking the framework identifier.
 		await seedDefaultFramework(db, {
-			governanceUrl: platform.env.TRUST_FRAMEWORK_GOVERNANCE_URL
+			governanceUrl: getEnv(platform).TRUST_FRAMEWORK_GOVERNANCE_URL
 		});
 
 		if (frameworkId) {

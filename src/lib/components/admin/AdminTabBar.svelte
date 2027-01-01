@@ -10,7 +10,7 @@
 	const { tabs, activeTab }: { tabs: Tab[]; activeTab: string } = $props();
 
 	function switchTab(tab: string) {
-		const params = new URLSearchParams(page.url.searchParams);
+		const params = new URLSearchParams(page.url.searchParams.toString());
 		params.set('tab', tab);
 		params.delete('page');
 		goto(`?${params.toString()}`, { replaceState: true });
