@@ -3,37 +3,6 @@ ignoredBuiltDependencies:
 minimumReleaseAge: 10080
 minimumReleaseAgeExclude:
   - '@nexartis/*'
-  - '@sveltejs/kit'
-  - '@typescript-eslint/*'
-  - '@vitest/*'
-  - baseline-browser-mapping
-  - brace-expansion
-  - browserslist
-  - cookie
-  - cross-spawn
-  - devalue
-  - esbuild
-  - fflate
-  - flatted
-  - glob
-  - js-yaml
-  - minimatch
-  - picomatch
-  - postcss
-  - postcss-selector-parser
-  - rollup
-  - satori
-  - sharp
-  - source-map-js
-  - sveltekit-openapi-generator
-  - tinypool
-  - typescript-eslint
-  - undici
-  - vite
-  - vitest
-  - ws
-  - yaml
-  - zod
 onlyBuiltDependencies:
   - esbuild
   - sharp
@@ -49,7 +18,7 @@ overrides:
   'devalue@<5.9.4': '5.9.4'
   'fflate@>=0.7.0 <0.7.5': '0.7.5'
   'glob@>=10.0.0 <14.0.6': '14.0.6'
-  'js-yaml@<4.3.2': '4.3.2'
+  'js-yaml@>=4.0.0 <4.3.3': '^4.3.3'
   'minimatch@<9.0.7': '9.0.7'
   'minimatch@>=10.0.0 <11.0.8': '11.0.8'
   'postcss-selector-parser@>=6.1.0 <6.1.5': '6.1.5'
@@ -60,7 +29,7 @@ overrides:
   'source-map-js@>=1.0.0 <1.3.0': '1.3.0'
   'tinypool@<2.2.0': '2.2.0'
   'undici@<7.30.5': '7.30.5'
-  'ws@<8.23.1': '8.23.1'
+  'ws@>=8.0.0 <8.23.4': '^8.23.4'
   'zod@>=4.0.0 <4.6.7': '4.6.7'
   esbuild: '0.28.1'
   flatted: '3.4.2'
